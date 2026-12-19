@@ -59,4 +59,4 @@ This is evidence-based but provisional without SM/DRAM counters. Use the kernel 
 
 ## Reproduction
 
-Run `python -m src.benchmarking.analyze_gpu_bottlenecks`.
+Run `python -m experiments.profiling.analyze_gpu_bottlenecks`.

@@ -33,4 +33,4 @@ At batch 16, host launch API time is 6.8% of summed kernel time (with overlap), 
 
 ## Reproduction
 
-Run `python -m src.benchmarking.analyze_inference_resources`. Batch metrics are written to `results/inference_resource_batch_scaling.csv`.
+Run `python -m experiments.profiling.analyze_inference_resources`. Batch metrics are written to `results/inference_resource_batch_scaling.csv`.

@@ -1,26 +1,30 @@
 # ResNet-50 GPU Inference Optimization
 
-An experimental project exploring GPU inference optimization for ResNet-50 with PyTorch, `torch.compile`, Triton, and custom CUDA C++ kernels.
+An experimental GPU performance-engineering project investigating ResNet-50 inference optimization using PyTorch, `torch.compile`, Triton, and custom CUDA C++ kernels.
 
-The goal is to understand how precision, memory layout, compiler optimizations, and custom GPU kernels affect inference latency, throughput, and memory use on an NVIDIA GPU.
+The objective is to measure how precision, memory layout, compiler optimization, and custom GPU kernels affect inference latency, throughput, memory consumption, and numerical correctness.
 
-> **Status:** Ongoing. Baseline optimization and custom-kernel experiments are complete; full-model custom-kernel integration and further profiling remain in progress.
+> **Status:** Core inference optimization and isolated custom-kernel experiments completed. Custom residual kernels were evaluated but not integrated because they did not demonstrate an end-to-end advantage over optimized PyTorch implementations.
 
-## Dataset and Checkpoint Provisioning
+## Dataset and Checkpoint
 
-Dataset layout, extraction, checkpoint location and training reproduction are documented in [`DATASET_CHECKPOINT.md`](DATASET_CHECKPOINT.md). The exact upstream download URL and redistribution/license terms remain to be confirmed before publication.
+Dataset layout, extraction instructions, checkpoint location, and training reproduction are documented in [`DATASET_CHECKPOINT.md`](DATASET_CHECKPOINT.md).
+
+The exact upstream dataset URL and redistribution/license terms remain unverified. Dataset and checkpoint files are therefore excluded from version control.
 
 ## Hardware and Software
 
 | Component | Configuration |
-| --- | --- |
+|---|---|
 | GPU | NVIDIA GeForce RTX 5050 Laptop GPU |
 | Architecture | Blackwell, compute capability 12.0 |
 | GPU memory | 8 GB |
 | CUDA Toolkit | 13.2 |
-| PyTorch | 2.15.0 |
+| CUDA runtime | 13.2 |
+| cuDNN | 92600 |
+| PyTorch | 2.15.0+cu132 |
 | Python | 3.11 |
-| GPU programming | CUDA C++, Triton |
+| Triton | 3.9.0 |
 
 ## Model and Dataset
 
@@ -28,125 +32,175 @@ Dataset layout, extraction, checkpoint location and training reproduction are do
 - **Dataset:** Intel Image Classification
 - **Input resolution:** 224 × 224
 - **Classes:** 6
-- **Training:** Transfer learning; first train the classification head with the backbone frozen, then fine-tune layer4 and the classification head.
+- **Training:** Transfer learning. The classification head is trained first with the backbone frozen, followed by fine-tuning of layer4 and the classification head.
 
 | Metric | Accuracy |
-| --- | ---: |
+|---|---:|
 | Validation | 93.52% |
 | Test | 92.93% |
 
-The trained checkpoint is used consistently for inference experiments.
+The same trained checkpoint is used across the inference configurations.
 
-## Optimization Experiments
+## Full-Model Optimization Experiments
 
-### FP16 Inference
+### Benchmark methodology
 
-FP32 and FP16 inference were compared using automatic mixed precision. At batch size 16, the baseline run showed approximately 2× the throughput with FP16.
+The canonical benchmark evaluates five configurations across batch sizes 1, 8, 16, and 32:
 
-### Channels-Last Memory Format
+1. FP32 eager, NCHW
+2. FP16 eager, NCHW
+3. FP16 eager, channels-last
+4. FP16 compiled, NCHW
+5. FP16 compiled, channels-last
 
-Channels-last was tested as an alternative to the default NCHW memory format. At batch size 16:
+Each configuration uses five independent runs, 30 warmup forwards, and 100 CUDA Graph replay measurements per run. Compilation, warmup, and graph capture are excluded from timed replay measurements.
 
-| Metric | NCHW | Channels last |
-| --- | ---: | ---: |
-| Average latency | 24.53 ms | 19.80 ms |
-| Throughput | 652.34 img/s | 807.95 img/s |
-| Peak memory | 284.45 MB | 271.73 MB |
+The benchmark uses the same checkpoint and seeded validation-image inputs across corresponding configurations.
 
-Channels-last improved measured throughput by approximately 24% in this run.
+### Final benchmark results
 
-### `torch.compile`
+| Configuration | Batch | Mean latency (ms) | Throughput (img/s) |
+|---|---:|---:|---:|
+| FP32 eager NCHW | 1 | 11.589 | 86.3 |
+| FP32 eager NCHW | 8 | 31.489 | 254.1 |
+| FP32 eager NCHW | 16 | 60.578 | 264.1 |
+| FP32 eager NCHW | 32 | 136.265 | 234.8 |
+| FP16 eager NCHW | 1 | 2.444 | 409.1 |
+| FP16 eager NCHW | 8 | 11.376 | 703.2 |
+| FP16 eager NCHW | 16 | 24.085 | 664.3 |
+| FP16 eager NCHW | 32 | 54.430 | 587.9 |
+| FP16 eager channels-last | 1 | 1.982 | 504.6 |
+| FP16 eager channels-last | 8 | 8.612 | 929.0 |
+| FP16 eager channels-last | 16 | 19.064 | 839.3 |
+| FP16 eager channels-last | 32 | 42.319 | 756.2 |
+| FP16 compiled NCHW | 1 | 1.586 | 630.6 |
+| FP16 compiled NCHW | 8 | 6.639 | 1204.9 |
+| FP16 compiled NCHW | 16 | 14.425 | 1109.2 |
+| FP16 compiled NCHW | 32 | 30.518 | 1048.6 |
+| FP16 compiled channels-last | 1 | 1.503 | 665.3 |
+| FP16 compiled channels-last | 8 | 6.600 | 1212.1 |
+| FP16 compiled channels-last | 16 | 15.401 | 1038.9 |
+| FP16 compiled channels-last | 32 | 30.611 | 1045.4 |
 
-Eager and compiled inference were compared using FP16 and channels-last. Latest measured results:
+**Best measured throughput:** 1,212.1 images/s using FP16 compiled channels-last at batch size 8.
 
-| Metric | Eager | Compiled |
-| --- | ---: | ---: |
-| Average latency | 22.24 ms | 16.83 ms |
-| Median latency | 21.16 ms | 15.97 ms |
-| P95 latency | 28.71 ms | 21.42 ms |
-| Throughput | 719.34 img/s | 950.74 img/s |
-| Peak memory | 273.36 MB | 248.89 MB |
+**Best measured batch-16 throughput:** 1,109.2 images/s using FP16 compiled NCHW.
 
-Compilation improved measured throughput by approximately 32% in this run. Compilation warmup is excluded from steady-state measurements.
+Relative to FP32 eager NCHW at the same batch size, the best compiled configuration achieves approximately:
 
-### GPU Profiling
+- Batch 1: 7.71× throughput
+- Batch 8: 4.77× throughput
+- Batch 16: 4.20× throughput
+- Batch 32: 4.47× throughput
 
-PyTorch Profiler was used to inspect CUDA operator execution. In the compiled-model profiling run, convolution accounted for approximately 82.6% of attributed CUDA self time. This motivated investigating custom kernels while prioritizing operations with a meaningful share of runtime.
+These are combined configuration speedups, not the isolated contribution of `torch.compile`.
 
-### Triton Residual Add + ReLU
+### Numerical correctness
 
-A custom Triton kernel implements the residual operation
+| Metric | FP32 baseline | FP16 configurations |
+|---|---:|---:|
+| Validation accuracy | 93.552% | 93.516% |
+| Prediction agreement with FP32 | 100% | 99.96% |
+
+The FP16 accuracy difference is 0.036 percentage points. All tested FP16 configurations pass the benchmark's accuracy-drop threshold of 0.2 percentage points and prediction-agreement threshold of 99.9%.
+
+### Independent benchmark validation
+
+[`final_benchmark_validation_report.md`](results/final_benchmark_validation_report.md) independently recalculates the summary metrics from the raw replay measurements.
+
+- Raw observations validated: 10,000
+- Configuration/batch combinations: 20
+- Observations per combination: 500
+- Inconsistencies: 0
+
+The variability check is a run-level heuristic, not a formal statistical significance test.
+
+### What the experiments showed
+
+**FP16:** Substantially improves throughput over the FP32 eager baseline across all tested batch sizes.
+
+**Channels-last:** Improves eager FP16 performance in this benchmark, but its advantage is not consistent after compilation. At batch sizes 16 and 32, compiled NCHW is slightly faster.
+
+**torch.compile:** Improves full-model throughput compared with eager execution at matching precision and memory layout. The size of the improvement depends on batch size and layout.
+
+**cuDNN algorithm selection:** Enabling `torch.backends.cudnn.benchmark` did not improve the measured full-model compiled inference performance in the tested configuration.
+
+## GPU Profiling
+
+PyTorch Profiler was used to inspect CUDA operator execution.
+
+In the compiled-model profiling run, convolution accounted for approximately 82.6% of attributed CUDA self time. This indicated that convolution was the dominant operation in the profiled workload.
+
+Custom residual kernels were investigated as a separate experiment, rather than assuming that optimizing a small operation would improve overall ResNet performance.
+
+## Triton Residual Add + ReLU
+
+A custom Triton kernel implements:
 
 `Y = max(A + B, 0)`
 
-using masked loads and stores for the tested channels-last FP16 tensors. The isolated benchmark compares PyTorch eager, PyTorch compiled, and Triton. Triton marginally outperformed compiled PyTorch by approximately 1–5.5%, depending on tensor shape. The differences are small and need repeated measurements before drawing a firm conclusion.
+The isolated benchmark compares:
 
-### CUDA C++ Residual Add + ReLU
+- PyTorch eager
+- PyTorch compiled
+- Custom Triton
 
-Two CUDA implementations are included:
+All implementations use preallocated outputs and matching FP16 channels-last tensors.
 
-- **Scalar CUDA:** processes one FP16 element per thread using half-precision addition and ReLU.
-- **Half2 CUDA:** processes two FP16 elements per thread using packed `half2` arithmetic. It handles odd-sized tensors with a tail kernel and falls back to scalar execution for unaligned pointers.
+Triton and compiled PyTorch performed very similarly. The measured differences were small and shape-dependent, so the results do not establish a decisive Triton advantage.
 
-Both implementations passed exact correctness checks on four ResNet residual tensor shapes, an odd-sized input, and an unaligned input view. In the isolated kernel benchmark, Half2 was approximately 1.38–1.89× faster than scalar CUDA across the tested shapes.
+## CUDA C++ Residual Add + ReLU
 
-Half2 did not outperform Triton or compiled PyTorch in the unified comparison. Neither custom CUDA implementation has demonstrated an end-to-end ResNet inference improvement yet.
+Two custom CUDA implementations were developed:
 
-## Benchmarking Methodology
+- **Scalar CUDA:** Processes one FP16 element per thread.
+- **Half2 CUDA:** Processes two FP16 elements per thread using packed `half2` arithmetic, with handling for odd-sized tensors and unaligned pointers.
 
-- CUDA Graph benchmarking is used for small GPU operations.
-- Benchmarks warm up before collecting measurements.
-- The unified residual benchmark uses repeated measurements and reports median latency.
-- Isolated operator comparisons use preallocated outputs, identical input shapes, FP16 precision, and channels-last layout.
-- Custom-kernel outputs are checked against PyTorch reference results.
-- Full-model benchmarks measure steady-state model inference, not end-to-end application latency including image decoding and preprocessing.
+Both implementations passed exact correctness checks on four ResNet residual tensor shapes, an odd-sized input, and an unaligned input view.
 
-Results can vary with GPU clocks, temperature, background activity, and runtime conditions. Compare results collected under similar conditions.
+In isolated benchmarks, Half2 was approximately 1.38–1.89× faster than scalar CUDA across the tested shapes.
+
+However, Half2 did not outperform Triton or compiled PyTorch in the unified comparison. Neither custom CUDA implementation demonstrated an end-to-end ResNet inference improvement.
+
+**Conclusion:** Custom kernel development is not automatically an optimization. The isolated speedup must be evaluated against the optimized framework implementation and its impact on the complete model.
 
 ## Repository Structure
 
 ```text
 ResNet-50/
-├── data/
-│   ├── seg_pred/
-│   ├── seg_test/
-│   └── seg_train/
+├── experiments/
+│   ├── backend/
+│   ├── convolution/
+│   └── profiling/
 ├── results/
-│   ├── best_model.pth
-│   ├── baseline.csv
-│   ├── layout_comparison.csv
-│   ├── profile.json
-│   └── profile_compiled.json
+│   ├── historical/
+│   ├── final_benchmark_raw.csv
+│   ├── final_benchmark_summary.csv
+│   ├── final_benchmark_report.md
+│   └── final_benchmark_validation_report.md
 ├── src/
 │   ├── benchmarking/
-│   │   ├── benchmark.py
-│   │   ├── benchmark_compile.py
-│   │   ├── benchmark_layout.py
-│   │   ├── benchmark_residual_cuda.py
-│   │   ├── benchmark_residual_cuda_v2.py
-│   │   ├── benchmark_residual_triton.py
-│   │   ├── check_compile_correctness.py
-│   │   ├── profile_compiled.py
-│   │   ├── profiler.py
-│   │   └── test_residual_cuda.py
 │   ├── cuda/
-│   │   ├── residual_relu.cpp
-│   │   └── residual_relu.cu
-│   ├── kernels/
 │   ├── models/
-│   │   └── resnet.py
 │   ├── training/
-│   │   ├── evaluate.py
-│   │   └── train.py
 │   └── data.py
+├── DATASET_CHECKPOINT.md
+├── RELEASE_CLEANUP_PLAN.md
+├── REPOSITORY_AUDIT.md
 ├── check_data.py
 ├── check_gpu.py
+├── pyproject.toml
+├── uv.lock
 └── README.md
 ```
 
+Dataset files, trained checkpoints, and generated native build artifacts are excluded from version control.
+
 ## Running the Benchmarks
 
-The commands below assume a compatible NVIDIA driver, CUDA-enabled PyTorch, CUDA Toolkit, and C++ build toolchain are installed. Set the CUDA Toolkit environment (adjust the path if needed):
+The commands below assume a compatible NVIDIA driver, CUDA-enabled PyTorch, CUDA Toolkit, and C++ build toolchain.
+
+Set the CUDA Toolkit environment:
 
 ```bash
 export CUDA_HOME=/usr/local/cuda-13.2
@@ -154,49 +208,70 @@ export PATH="$CUDA_HOME/bin:$PATH"
 export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
 ```
 
-Run the inference benchmark:
+Run the baseline inference benchmark:
 
 ```bash
-uv run python -m src.benchmarking.benchmark
+uv run --active python -m src.benchmarking.benchmark
 ```
 
 Run the compilation benchmark:
 
 ```bash
-uv run python -m src.benchmarking.benchmark_compile
+uv run --active python -m src.benchmarking.benchmark_compile
 ```
 
 Run CUDA correctness tests:
 
 ```bash
-TORCH_CUDA_ARCH_LIST="12.0" uv run python -m src.benchmarking.test_residual_cuda
+TORCH_CUDA_ARCH_LIST="12.0" uv run --active python -m src.benchmarking.test_residual_cuda
 ```
 
 Run the unified residual-kernel benchmark:
 
 ```bash
-TORCH_CUDA_ARCH_LIST="12.0" uv run python -m src.benchmarking.benchmark_residual_triton
+TORCH_CUDA_ARCH_LIST="12.0" uv run --active python -m src.benchmarking.benchmark_residual_triton
 ```
 
-The current checkout includes `uv.lock` but not `pyproject.toml`, so `uv sync` cannot provision dependencies from this repository yet. The `uv run` examples require the needed packages to already be available in the active environment.
+Run the canonical full-model benchmark:
+
+```bash
+uv run --active python -m src.benchmarking.final_benchmark
+```
+
+Independently validate the generated benchmark results:
+
+```bash
+uv run --active python -m src.benchmarking.validate_final_results
+```
+
+Run profiling experiments:
+
+```bash
+uv run --active python -m experiments.profiling.profile_compiled
+uv run --active python -m experiments.profiling.profile_convolutions
+uv run --active python -m experiments.profiling.analyze_gpu_bottlenecks
+uv run --active python -m experiments.profiling.analyze_inference_resources
+```
+
+Dependencies are specified in `pyproject.toml` and `uv.lock`. Use Python 3.11 and a compatible CUDA environment.
 
 ## Current Findings
 
-1. FP16 provides substantial throughput improvements over FP32 in the tested setup.
-2. Channels-last improves inference performance on the tested GPU.
-3. `torch.compile` provides a measurable full-model inference improvement.
-4. Convolution remains the dominant operation in the compiled-model profile.
+1. FP16 substantially improves inference throughput over the FP32 eager baseline.
+2. `torch.compile` improves full-model inference performance.
+3. Channels-last benefits eager inference, but its advantage is not consistent after compilation.
+4. Convolution dominates the compiled-model profile.
 5. Triton and compiled PyTorch perform similarly on the tested residual operation.
 6. Half2 improves over scalar CUDA, but does not beat the optimized alternatives in the unified comparison.
+7. Isolated custom-kernel improvements do not necessarily translate into end-to-end model improvements.
 
-## Future Work
+## Scope and Limitations
 
-- Investigate convolution performance and algorithm selection.
-- Profile memory traffic and GPU utilization.
-- Explore custom CUDA/Triton kernels for operations that are significant bottlenecks.
-- Integrate promising optimizations into the ResNet execution path.
-- Measure end-to-end model latency and throughput after integration.
-- Evaluate performance across batch sizes and precision configurations.
+- Full-model measurements represent steady-state model inference, not end-to-end application latency including image decoding and preprocessing.
+- Results are specific to the tested GPU, software stack, checkpoint, and input configurations.
+- GPU clocks, temperature, and background activity can affect measurements.
+- Dataset provenance and redistribution permissions still require confirmation.
+- Custom residual kernels remain experimental and are not integrated into the ResNet execution path.
 
 ---
 

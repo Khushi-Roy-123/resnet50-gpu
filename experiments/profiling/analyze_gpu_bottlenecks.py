@@ -374,7 +374,7 @@ def _write_report(rows, kernel_rows, counter_status, device_properties):
         "",
         "## Reproduction",
         "",
-        "Run `python -m src.benchmarking.analyze_gpu_bottlenecks`.",
+        "Run `python -m experiments.profiling.analyze_gpu_bottlenecks`.",
         "",
     ]
     REPORT_PATH.write_text("\n".join(lines), encoding="utf-8")

@@ -1,6 +1,6 @@
 # Release-Cleanup Plan
 
-**Status:** Proposed, read-only plan. No files were moved, renamed or deleted during this audit. Benchmark results and experimental implementations are preserved.
+**Status:** Partially executed. Core repository cleanup and benchmark documentation updates have been completed. Profiling, convolution and backend experiment scripts have been moved into experiments/. The obsolete CUDA C++ file incorrectly named benchmark_residual_cuda.py was removed after confirming that the active CUDA benchmark uses src/cuda/residual_relu.cpp and src/cuda/residual_relu.cu. Historical benchmark evidence is preserved. Remaining release tasks are listed below.
 
 ## 1. Release Goals
 
@@ -342,7 +342,7 @@ Before moving or renaming files, public release curation should:
 9. Add tests for data/checkpoint path errors and independent result validation.
 10. Add a public result interpretation page that does not mix old environment values with the final benchmark run.
 
-No action in this plan has been executed. This is a proposed future structure only.
+The initial audit was read-only. Subsequent repository cleanup has executed some of the proposed actions. The current working tree and Git status are authoritative for completed moves, modifications and deletions. Remaining actions include residual-kernel organization, legacy artifact curation, dataset/checkpoint provenance verification, licensing and release documentation.
 
 ## Review Corrections Incorporated
 

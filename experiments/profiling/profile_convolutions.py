@@ -6,7 +6,7 @@ from pathlib import Path
 import torch
 from torch.profiler import ProfilerActivity, profile
 
-from src.benchmarking.profiler import _device_time_us, _tensor_format
+from experiments.profiling.profiler import _device_time_us, _tensor_format
 from src.models.resnet import get_model
 
 DEVICE = "cuda"

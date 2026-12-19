@@ -98,11 +98,11 @@ The `notebooks/` directory is present but contains no audited notebook files. `s
 
 | File | Purpose | Dependencies | Classification |
 |---|---|---|---|
-| `src/benchmarking/profiler.py` | Shared eager/compiled PyTorch profiler with shapes, launch/Kernels and text report | PyTorch Profiler, checkpoint | General profiling utility |
-| `src/benchmarking/profile_compiled.py` | Thin wrapper for compiled profiling | `profiler.py` | Experimental wrapper |
-| `src/benchmarking/profile_convolutions.py` | Profiles compiled full model and exports top convolution groups to CSV | PyTorch Profiler, model helper | Investigation script; retain |
-| `src/benchmarking/analyze_inference_resources.py` | Eager batch-scaling, utilization, memory and profiler launch analysis | nvidia-smi, PyTorch Profiler | Earlier eager resource experiment |
-| `src/benchmarking/analyze_gpu_bottlenecks.py` | Compiled batch-scaling bottleneck analysis with counter-access handling | nvidia-smi, PyTorch Profiler, Nsight availability | Useful compiled bottleneck experiment |
+| `experiments/profiling/profiler.py` | Shared eager/compiled PyTorch profiler with shapes, launch/Kernels and text report | PyTorch Profiler, checkpoint | General profiling utility |
+| `experiments/profiling/profile_compiled.py` | Thin wrapper for compiled profiling | `profiler.py` | Experimental wrapper |
+| `experiments/profiling/profile_convolutions.py` | Profiles compiled full model and exports top convolution groups to CSV | PyTorch Profiler, model helper | Investigation script; retain |
+| `experiments/profiling/analyze_inference_resources.py` | Eager batch-scaling, utilization, memory and profiler launch analysis | nvidia-smi, PyTorch Profiler | Earlier eager resource experiment |
+| `experiments/profiling/analyze_gpu_bottlenecks.py` | Compiled batch-scaling bottleneck analysis with counter-access handling | nvidia-smi, PyTorch Profiler, Nsight availability | Useful compiled bottleneck experiment |
 | `src/benchmarking/benchmark_conv_shapes.py` | Three profiled convolution shapes across FP32/FP16/layout/compile | checkpoint-backed model, CUDA Graph | Convolution-isolation experiment |
 | `src/benchmarking/benchmark_conv_layer.py` | Actual `layer3.1.conv2`–`layer3.5.conv2` isolated benchmark matrix | checkpoint-backed model, CUDA Graph | Convolution-isolation experiment |
 

@@ -1,5 +1,4 @@
-
-from src.benchmarking.profiler import run_profile
+from experiments.profiling.profiler import run_profile
 
 
 if __name__ == "__main__":

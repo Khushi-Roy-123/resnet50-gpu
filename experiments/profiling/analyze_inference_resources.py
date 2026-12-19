@@ -255,7 +255,7 @@ def _write_report(rows, launch_profile, device_properties):
         "",
         "## Reproduction",
         "",
-        "Run `python -m src.benchmarking.analyze_inference_resources`. Batch metrics are "
+        "Run `python -m experiments.profiling.analyze_inference_resources`. Batch metrics are "
         "written to `results/inference_resource_batch_scaling.csv`.",
         "",
     ]
