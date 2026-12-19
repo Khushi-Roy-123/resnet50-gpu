@@ -6,6 +6,10 @@ The goal is to understand how precision, memory layout, compiler optimizations, 
 
 > **Status:** Ongoing. Baseline optimization and custom-kernel experiments are complete; full-model custom-kernel integration and further profiling remain in progress.
 
+## Dataset and Checkpoint Provisioning
+
+Dataset layout, extraction, checkpoint location and training reproduction are documented in [`DATASET_CHECKPOINT.md`](DATASET_CHECKPOINT.md). The exact upstream download URL and redistribution/license terms remain to be confirmed before publication.
+
 ## Hardware and Software
 
 | Component | Configuration |

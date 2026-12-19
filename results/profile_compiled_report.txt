@@ -1,0 +1,182 @@
+ResNet-50 PyTorch Profiler Report (compiled)
+========================================================================
+Device: cuda | batch size: 16 | seed: 42
+Input: (16, 3, 224, 224) | dtype: torch.float32 | memory format: channels_last
+Autocast: float16 | model parameters: float32
+Output: (16, 6) | dtype: torch.float16
+Warmup: 30 iterations | profiled: 10 iterations
+
+Convolution operators, ranked by self CUDA device time
+Operation                              Count  CPU self (ms)  GPU self (ms)  Input shapes
+aten::cudnn_convolution                    50        0.802       11.343  [[16, 256, 14, 14], [256, 256, 3, 3], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    60        1.291       11.057  [[16, 256, 14, 14], [1024, 256, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    30        0.547        7.786  [[16, 128, 28, 28], [128, 128, 3, 3], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    30        0.733        7.711  [[16, 64, 56, 56], [64, 64, 3, 3], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    50        0.877        7.226  [[16, 1024, 14, 14], [256, 1024, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    40        0.783        6.858  [[16, 64, 56, 56], [256, 64, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.553        5.976  [[16, 3, 224, 224], [64, 3, 7, 7], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    20        0.397        5.184  [[16, 512, 7, 7], [512, 512, 3, 3], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    30        0.706        4.409  [[16, 512, 7, 7], [2048, 512, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    40        0.691        3.763  [[16, 128, 28, 28], [512, 128, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    20        0.494        3.724  [[16, 256, 56, 56], [64, 256, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.264        3.123  [[16, 128, 56, 56], [128, 128, 3, 3], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    30        0.846        3.030  [[16, 512, 28, 28], [128, 512, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    20        0.435        2.870  [[16, 2048, 7, 7], [512, 2048, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.330        2.843  [[16, 256, 56, 56], [128, 256, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.212        2.742  [[16, 512, 14, 14], [512, 512, 3, 3], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.282        2.603  [[16, 1024, 14, 14], [2048, 1024, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.221        2.360  [[16, 256, 28, 28], [256, 256, 3, 3], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.317        2.353  [[16, 1024, 14, 14], [512, 1024, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.179        2.048  [[16, 512, 28, 28], [1024, 512, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.195        1.779  [[16, 256, 56, 56], [512, 256, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.222        1.778  [[16, 512, 28, 28], [256, 512, 1, 1], [], [], [], [], [], [], []]
+aten::cudnn_convolution                    10        0.354        0.405  [[16, 64, 56, 56], [64, 64, 1, 1], [], [], [], [], [], [], []]
+
+Convolution module input/output shape catalog (untimed pass)
+conv1: (16, 3, 224, 224) -> (16, 64, 112, 112) | input=torch.float32/channels_last output=torch.float16/channels_last
+layer1.0.conv1: (16, 64, 56, 56) -> (16, 64, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.0.conv2: (16, 64, 56, 56) -> (16, 64, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.0.conv3: (16, 64, 56, 56) -> (16, 256, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.0.downsample.0: (16, 64, 56, 56) -> (16, 256, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.1.conv1: (16, 256, 56, 56) -> (16, 64, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.1.conv2: (16, 64, 56, 56) -> (16, 64, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.1.conv3: (16, 64, 56, 56) -> (16, 256, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.2.conv1: (16, 256, 56, 56) -> (16, 64, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.2.conv2: (16, 64, 56, 56) -> (16, 64, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer1.2.conv3: (16, 64, 56, 56) -> (16, 256, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.0.conv1: (16, 256, 56, 56) -> (16, 128, 56, 56) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.0.conv2: (16, 128, 56, 56) -> (16, 128, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.0.conv3: (16, 128, 28, 28) -> (16, 512, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.0.downsample.0: (16, 256, 56, 56) -> (16, 512, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.1.conv1: (16, 512, 28, 28) -> (16, 128, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.1.conv2: (16, 128, 28, 28) -> (16, 128, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.1.conv3: (16, 128, 28, 28) -> (16, 512, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.2.conv1: (16, 512, 28, 28) -> (16, 128, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.2.conv2: (16, 128, 28, 28) -> (16, 128, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.2.conv3: (16, 128, 28, 28) -> (16, 512, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.3.conv1: (16, 512, 28, 28) -> (16, 128, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.3.conv2: (16, 128, 28, 28) -> (16, 128, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer2.3.conv3: (16, 128, 28, 28) -> (16, 512, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.0.conv1: (16, 512, 28, 28) -> (16, 256, 28, 28) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.0.conv2: (16, 256, 28, 28) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.0.conv3: (16, 256, 14, 14) -> (16, 1024, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.0.downsample.0: (16, 512, 28, 28) -> (16, 1024, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.1.conv1: (16, 1024, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.1.conv2: (16, 256, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.1.conv3: (16, 256, 14, 14) -> (16, 1024, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.2.conv1: (16, 1024, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.2.conv2: (16, 256, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.2.conv3: (16, 256, 14, 14) -> (16, 1024, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.3.conv1: (16, 1024, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.3.conv2: (16, 256, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.3.conv3: (16, 256, 14, 14) -> (16, 1024, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.4.conv1: (16, 1024, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.4.conv2: (16, 256, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.4.conv3: (16, 256, 14, 14) -> (16, 1024, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.5.conv1: (16, 1024, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.5.conv2: (16, 256, 14, 14) -> (16, 256, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer3.5.conv3: (16, 256, 14, 14) -> (16, 1024, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.0.conv1: (16, 1024, 14, 14) -> (16, 512, 14, 14) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.0.conv2: (16, 512, 14, 14) -> (16, 512, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.0.conv3: (16, 512, 7, 7) -> (16, 2048, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.0.downsample.0: (16, 1024, 14, 14) -> (16, 2048, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.1.conv1: (16, 2048, 7, 7) -> (16, 512, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.1.conv2: (16, 512, 7, 7) -> (16, 512, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.1.conv3: (16, 512, 7, 7) -> (16, 2048, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.2.conv1: (16, 2048, 7, 7) -> (16, 512, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.2.conv2: (16, 512, 7, 7) -> (16, 512, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+layer4.2.conv3: (16, 512, 7, 7) -> (16, 2048, 7, 7) | input=torch.float16/channels_last output=torch.float16/channels_last
+
+Top operators by self CUDA device time
+Operation                              Count  CPU self (ms)  GPU self (ms)
+## Call CompiledFxGraph fumybxsii2idym     10        0.000      130.007
+void cutlass__5x_cudnn::Kernel<cutlass    110        0.000       20.929
+void cutlass__5x_cudnn::Kernel<cutlass    100        0.000       14.448
+aten::cudnn_convolution                    50        0.802       11.343
+aten::cudnn_convolution                    60        1.291       11.057
+void cutlass::Kernel2<cutlass_80_wmma_     60        0.000       11.057
+void cutlass__5x_cudnn::Kernel<cutlass     30        0.000        7.926
+aten::cudnn_convolution                    30        0.547        7.786
+void cutlass__5x_cudnn::Kernel<cutlass     30        0.000        7.786
+aten::cudnn_convolution                    30        0.733        7.711
+void cutlass__5x_cudnn::Kernel<cutlass     30        0.000        7.711
+aten::cudnn_convolution                    50        0.877        7.226
+void cutlass::Kernel2<cutlass_80_tenso     50        0.000        7.161
+aten::cudnn_convolution                    40        0.783        6.858
+aten::cudnn_convolution                    10        0.553        5.976
+sm80_xmma_fprop_implicit_gemm_indexed_     10        0.000        5.976
+aten::cudnn_convolution                    20        0.397        5.184
+aten::cudnn_convolution                    30        0.706        4.409
+void cutlass::Kernel2<cutlass_80_wmma_     30        0.000        4.409
+triton_poi_fused__native_batch_norm_le     10        0.150        3.898
+triton_poi_fused__native_batch_norm_le     10        0.000        3.898
+aten::cudnn_convolution                    40        0.691        3.763
+aten::cudnn_convolution                    20        0.494        3.724
+sm80_xmma_fprop_implicit_gemm_indexed_     20        0.000        3.724
+triton_poi_fused__native_batch_norm_le     20        0.196        3.688
+
+Top operators by self CPU time
+Operation                              Count  CPU self (ms)  GPU self (ms)
+cudaDeviceSynchronize                       1       70.918        0.000
+## Call CompiledFxGraph fumybxsii2idym     10       20.355        0.000
+aten::cudnn_convolution                   530       11.732      102.970
+cuLaunchKernel                           1210        5.287        0.000
+TorchDynamo Cache Lookup                   10        4.951        0.000
+ResNet50_Inference                         10        2.570        0.000
+aten::_convolution                        530        1.716        0.000
+Activity Buffer Request                     1        1.533        0.000
+Torch-Compiled Region: 0/0                 10        1.429        0.000
+cudaLaunchKernel                          300        1.350        0.000
+aten::convolution                         530        1.182        0.000
+triton_poi_fused__native_batch_norm_le    110        0.826        0.918
+cudaLaunchKernelExC                        90        0.707        0.000
+triton_poi_fused__native_batch_norm_le     60        0.609        1.670
+cudaFuncSetAttribute                      300        0.598        0.000
+aten::addmm                                10        0.587        0.111
+triton_poi_fused__native_batch_norm_le     70        0.579        1.336
+triton_poi_fused__to_copy_21              110        0.426        0.446
+triton_poi_fused__native_batch_norm_le     50        0.397        0.264
+triton_poi_fused__native_batch_norm_le     50        0.395        1.496
+triton_poi_fused__to_copy_7                60        0.319        0.112
+triton_poi_fused__to_copy_14               70        0.278        0.139
+triton_poi_fused__to_copy_19               60        0.264        1.145
+Pregraph bytecode                          10        0.249        0.000
+triton_poi_fused__native_batch_norm_le     30        0.238        2.078
+
+CPU CUDA launch API events
+Total host launch API time: 7.344 ms
+cuLaunchKernel: count=1210, CPU self=5.287 ms
+cudaLaunchKernelExC: count=90, CPU self=0.707 ms
+cudaLaunchKernel: count=300, CPU self=1.350 ms
+
+CUDA kernel execution events (top 25 by device time)
+Total CUDA kernel event time: 129.266 ms
+    20.929 ms |  110 | void cutlass__5x_cudnn::Kernel<cutlass_tensorop_f16_s16816fprop_optimized_f16_64x128_64x3_nhwc_align8>(cutlass_tensorop_f16_s16816fprop_optimized_f16_64x128_64x3_nhwc_align8::Params)
+    14.448 ms |  100 | void cutlass__5x_cudnn::Kernel<cutlass_tensorop_f16_s16816fprop_optimized_f16_128x128_32x3_nhwc_align8>(cutlass_tensorop_f16_s16816fprop_optimized_f16_128x128_32x3_nhwc_align8::Params)
+    11.057 ms |   60 | void cutlass::Kernel2<cutlass_80_wmma_tensorop_f16_s161616gemm_f16_32x32_32x1_tn_align8>(cutlass_80_wmma_tensorop_f16_s161616gemm_f16_32x32_32x1_tn_align8::Params)
+     7.926 ms |   30 | void cutlass__5x_cudnn::Kernel<cutlass_tensorop_f16_s16816fprop_optimized_f16_64x64_64x5_nhwc_align8>(cutlass_tensorop_f16_s16816fprop_optimized_f16_64x64_64x5_nhwc_align8::Params)
+     7.786 ms |   30 | void cutlass__5x_cudnn::Kernel<cutlass_tensorop_f16_s16816fprop_optimized_f16_64x64_32x10_nhwc_align8>(cutlass_tensorop_f16_s16816fprop_optimized_f16_64x64_32x10_nhwc_align8::Params)
+     7.711 ms |   30 | void cutlass__5x_cudnn::Kernel<cutlass_tensorop_f16_s16816fprop_optimized_f16_128x64_32x6_nhwc_align8>(cutlass_tensorop_f16_s16816fprop_optimized_f16_128x64_32x6_nhwc_align8::Params)
+     7.161 ms |   50 | void cutlass::Kernel2<cutlass_80_tensorop_f16_s16816gemm_relu_f16_64x64_32x6_tn_align8>(cutlass_80_tensorop_f16_s16816gemm_relu_f16_64x64_32x6_tn_align8::Params)
+     5.976 ms |   10 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x16_stage1_warpsize4x1x1_g1_tensor16x8x16_aligna2_alignc4_execute_kernel__5x_cudnn
+     4.409 ms |   30 | void cutlass::Kernel2<cutlass_80_wmma_tensorop_f16_s161616gemm_f16_32x32_64x1_tn_align8>(cutlass_80_wmma_tensorop_f16_s161616gemm_f16_32x32_64x1_tn_align8::Params)
+     3.898 ms |   10 | triton_poi_fused__native_batch_norm_legit_no_training_add_relu_8
+     3.724 ms |   20 | sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn
+     3.688 ms |   20 | triton_poi_fused__native_batch_norm_legit_no_training_add_relu_9
+     3.123 ms |   10 | sm80_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x128x64_stage3_warpsize2x2x1_g1_tensor16x8x16_execute_kernel__5x_cudnn
+     2.870 ms |   20 | sm80_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize64x64x64_stage4_warpsize2x2x1_g1_tensor16x8x16_simple_t1r1s1_execute_kernel__5x_cudnn
+     2.843 ms |   10 | sm80_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize64x128x32_stage5_warpsize2x2x1_g1_tensor16x8x16_t1r1s1_execute_kernel__5x_cudnn
+     2.603 ms |   10 | sm80_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x128x32_stage4_warpsize2x2x1_g1_tensor16x8x16_execute_kernel__5x_cudnn
+     2.078 ms |   30 | triton_poi_fused__native_batch_norm_legit_no_training_add_relu_17
+     1.670 ms |   60 | triton_poi_fused__native_batch_norm_legit_no_training_relu_5
+     1.505 ms |   10 | triton_poi_fused__native_batch_norm_legit_no_training_add_relu_16
+     1.496 ms |   50 | triton_poi_fused__native_batch_norm_legit_no_training_add_relu_24
+     1.336 ms |   70 | triton_poi_fused__native_batch_norm_legit_no_training_relu_13
+     1.290 ms |   10 | triton_poi_fused__native_batch_norm_legit_no_training_add_relu_23
+     1.145 ms |   60 | triton_poi_fused__to_copy_19
+     1.081 ms |   10 | triton_poi_fused__native_batch_norm_legit_no_training_relu_2
+     0.918 ms |  110 | triton_poi_fused__native_batch_norm_legit_no_training_relu_20
+
+Timing note: CPU launch API time is host-side work; CUDA kernel time is
+device execution. They may overlap and should not be added as wall time.
+Operator tables use profiler self times and may differ from end-to-end latency.

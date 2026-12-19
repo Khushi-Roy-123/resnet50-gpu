@@ -1,3 +1,4 @@
+from pathlib import Path
 
 import torch
 import torch.nn as nn
@@ -12,6 +13,8 @@ BATCH_SIZE = 16
 EPOCHS_HEAD = 3
 EPOCHS_FINE = 5
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+CHECKPOINT_PATH = Path("results/best_model.pth")
+CHECKPOINT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 # Data
 train_loader, val_loader, test_loader = get_loaders(
@@ -95,7 +98,7 @@ def train_stage(epochs, lr, stage):
                 "model_state_dict": model.state_dict(),
                 "classes": classes,
                 "val_accuracy": best_acc
-            }, "results/best_model.pth")
+            }, CHECKPOINT_PATH)
 
 # Stage 1: Classification head
 for p in model.parameters():

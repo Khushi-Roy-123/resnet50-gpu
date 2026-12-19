@@ -1,8 +1,33 @@
+# Virtual environments and Python caches
 .venv/
+venv/
 __pycache__/
 *.py[cod]
+.cache/
+
+# Dataset content: do not redistribute or track without confirmed licensing.
 data/
+datasets/
+
+# Checkpoints and model weights: preserve locally, provide metadata/download separately.
 results/*.pth
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# Native build outputs
+build/
+dist/
 *.so
 *.o
-.cache/
+
+# Temporary profiler/build files
+*.log
+*.tmp
+*.prof
+*.nsys-rep
+*.ncu-rep
+profile*.json
+
+# Keep benchmark CSV, Markdown and JSON summary reports under results/.

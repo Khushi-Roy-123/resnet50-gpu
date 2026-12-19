@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "device": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "torch_version": "2.13.0+cu130",
+  "checkpoint": "results/best_model.pth",
+  "test_batch_size": 16,
+  "baseline": {
+    "name": "original_eager_fp16",
+    "execution": "eager",
+    "precision": "FP16 autocast",
+    "memory_format": "NCHW",
+    "test_accuracy_pct": 92.93333292007446,
+    "performance": {
+      "latency_mean_ms": 25.745663986206054,
+      "latency_median_ms": 23.504176139831543,
+      "latency_p95_ms": 38.56355037689206,
+      "latency_std_ms": 5.189119408144756,
+      "throughput_images_per_sec": 621.4638709093865,
+      "peak_allocated_mib": 217.14697265625,
+      "peak_reserved_mib": 278.0,
+      "measurement_runs": 3,
+      "iterations_per_run": 50,
+      "warmup_iterations": 30
+    }
+  },
+  "optimized": {
+    "name": "compiled_fp16_channels_last",
+    "execution": "compiled",
+    "precision": "FP16 autocast",
+    "memory_format": "channels_last",
+    "test_accuracy_pct": 92.93333292007446,
+    "performance": {
+      "latency_mean_ms": 17.25854975382487,
+      "latency_median_ms": 16.068032264709473,
+      "latency_p95_ms": 23.929884529113767,
+      "latency_std_ms": 3.2859583435441566,
+      "throughput_images_per_sec": 927.0767375140575,
+      "peak_allocated_mib": 188.123046875,
+      "peak_reserved_mib": 238.0,
+      "measurement_runs": 3,
+      "iterations_per_run": 50,
+      "warmup_iterations": 30
+    }
+  },
+  "comparison": {
+    "test_images": 3000,
+    "prediction_agreement_pct": 100.0,
+    "accuracy_delta_pp": 0.0,
+    "max_abs_error": 0.046875,
+    "mean_abs_error": 0.004280687775462866
+  },
+  "checks": {
+    "prediction_agreement": {
+      "threshold_pct": 99.9,
+      "observed_pct": 100.0,
+      "status": "pass"
+    },
+    "accuracy_drop": {
+      "threshold_pp": 0.2,
+      "observed_drop_pp": 0.0,
+      "status": "pass"
+    },
+    "finite_outputs": {
+      "status": "pass"
+    }
+  }
+}

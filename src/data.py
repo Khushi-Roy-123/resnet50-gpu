@@ -1,7 +1,40 @@
+from pathlib import Path
 
 import torch
 from torchvision import datasets, transforms
 from torch.utils.data import DataLoader, Subset
+
+EXPECTED_CLASSES = ("buildings", "forest", "glacier", "mountain", "sea", "street")
+
+
+def _require_dataset_directory(path):
+    path = Path(path)
+    if not path.is_dir():
+        raise FileNotFoundError(
+            f"Dataset directory not found: {path}. "
+            "Provision the Intel scene dataset and verify the nested "
+            "seg_train/seg_train and seg_test/seg_test folders described in "
+            "DATASET_CHECKPOINT.md."
+        )
+    return path
+
+
+def _validate_image_folder(path, split_name, transform):
+    path = _require_dataset_directory(path)
+    try:
+        dataset = datasets.ImageFolder(str(path), transform=transform)
+    except Exception as error:
+        raise RuntimeError(
+            f"Unable to open {split_name} ImageFolder at {path}: {error}"
+        ) from error
+
+    if tuple(dataset.classes) != EXPECTED_CLASSES:
+        raise RuntimeError(
+            f"Invalid {split_name} dataset classes in {path}: {dataset.classes}. "
+            f"Expected exactly {list(EXPECTED_CLASSES)}."
+        )
+    return dataset
+
 
 def get_loaders(path="data", batch_size=16):
 
@@ -24,12 +57,12 @@ def get_loaders(path="data", batch_size=16):
         )
     ])
 
-    train_path = f"{path}/seg_train/seg_train"
-    test_path = f"{path}/seg_test/seg_test"
+    train_path = Path(path) / "seg_train" / "seg_train"
+    test_path = Path(path) / "seg_test" / "seg_test"
 
-    train_data = datasets.ImageFolder(train_path, train_tf)
-    val_data = datasets.ImageFolder(train_path, test_tf)
-    test_data = datasets.ImageFolder(test_path, test_tf)
+    train_data = _validate_image_folder(train_path, "training", train_tf)
+    val_data = _validate_image_folder(train_path, "validation", test_tf)
+    test_data = _validate_image_folder(test_path, "test", test_tf)
 
     g = torch.Generator().manual_seed(42)
     ids = torch.randperm(len(train_data), generator=g).tolist()

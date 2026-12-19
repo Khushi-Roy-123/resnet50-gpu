@@ -1,3 +1,4 @@
+from pathlib import Path
 
 import torch
 from src.models.resnet import get_model
@@ -7,8 +8,16 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 
 _, _, test_loader = get_loaders("data", 16)
 
+checkpoint_path = Path("results/best_model.pth")
+if not checkpoint_path.is_file():
+    raise FileNotFoundError(
+        f"Checkpoint not found: {checkpoint_path}. Train with "
+        "`python -m src.training.train` or provision the documented checkpoint "
+        "before running evaluation."
+    )
+
 checkpoint = torch.load(
-    "results/best_model.pth",
+    checkpoint_path,
     map_location=device,
     weights_only=False
 )
