@@ -46,3 +46,5 @@ with torch.no_grad():
         total += y.size(0)
 
 print("Test Accuracy:", correct / total * 100, "%")
+
+# Loads results/best_model.pth and computes FP16 AMP classification accuracy on the test split.

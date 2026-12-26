@@ -283,3 +283,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Microbenchmarks three representative profiled convolution shapes across FP32, FP16, memory layouts, and torch.compile.

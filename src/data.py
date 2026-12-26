@@ -91,3 +91,5 @@ def get_loaders(path="data", batch_size=16):
     )
 
     return train_loader, val_loader, test_loader
+
+# Validates Intel scene ImageFolder directories and builds seeded train/validation/test PyTorch DataLoaders.

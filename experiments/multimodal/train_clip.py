@@ -1,14 +1,3 @@
-"""
-Train lightweight ResNet-50 + Transformer CLIP-style multimodal alignment
-using the custom fused Triton online-softmax symmetric InfoNCE kernel.
-
-Initializes the image backbone from results/best_triton_infonce_model.pth
-and evaluates zero-shot accuracy on STRICTLY UNSEEN text prompts.
-
-Usage:
-  python -m experiments.multimodal.train_clip
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -43,7 +32,6 @@ def set_seed(seed: int):
 
 
 class ImageTextSceneDataset(Dataset):
-    """Pairs each scene image with a randomly sampled training prompt for its class."""
 
     def __init__(self, image_folder: datasets.ImageFolder, indices: list[int], tokenizer: SimpleSceneTokenizer):
         self.image_folder = image_folder
@@ -71,7 +59,6 @@ def build_class_text_embeddings(
     prompt_dict: dict[str, list[str]],
     device: str,
 ) -> torch.Tensor:
-    """Computes L2-normalized mean text embedding per class from a prompt dict."""
     model.eval()
     cls_embs = []
     for cls_name in CLASSES:
@@ -82,7 +69,7 @@ def build_class_text_embeddings(
             emb = model.encode_text(ids, mask)
         mean_emb = F.normalize(emb.float().mean(dim=0, keepdim=True), dim=-1)
         cls_embs.append(mean_emb)
-    return torch.cat(cls_embs, dim=0)  # [num_classes, D]
+    return torch.cat(cls_embs, dim=0)
 
 
 @torch.no_grad()
@@ -93,7 +80,7 @@ def evaluate_zeroshot(
     prompt_dict: dict[str, list[str]],
     device: str,
 ) -> float:
-    text_protos = build_class_text_embeddings(model, tokenizer, prompt_dict, device)  # [C, D]
+    text_protos = build_class_text_embeddings(model, tokenizer, prompt_dict, device)
     correct = 0
     total = 0
     model.eval()
@@ -170,7 +157,7 @@ def main():
     val_loader = DataLoader(Subset(val_folder, ids[cut:]), batch_size=args.batch_size, shuffle=False, num_workers=4, pin_memory=True)
     test_loader = DataLoader(test_folder, batch_size=args.batch_size, shuffle=False, num_workers=4, pin_memory=True)
 
-    # Pre-encode all training prompts grouped by class for live text prototype alignment
+
     proto_texts, proto_labels = [], []
     for cls_idx, cls_name in enumerate(CLASSES):
         for p in TRAIN_PROMPTS[cls_name]:
@@ -188,7 +175,7 @@ def main():
         visual_ckpt_path=args.visual_ckpt,
     ).to(device)
 
-    # Freeze ResNet-50 backbone; train visual projection + Transformer text encoder
+
     for p in model.visual_backbone.parameters():
         p.requires_grad = False
 
@@ -223,17 +210,17 @@ def main():
             with autocast(device_type="cuda", dtype=torch.float16, enabled=device == "cuda"):
                 img_emb, txt_emb = model(imgs, input_ids, attn_mask)
 
-                # 1. Cross-modal symmetric InfoNCE via our custom fused Triton kernel
+
                 loss_infonce = fused_symmetric_infonce_loss(
                     img_emb, txt_emb, temperature=args.temperature
                 )
 
-                # 2. Live class-level text prototype alignment (prevents false-negative collapse)
-                all_txt_emb = model.encode_text(all_proto_ids, all_proto_mask)  # [P, D]
+
+                all_txt_emb = model.encode_text(all_proto_ids, all_proto_mask)
                 cls_protos = []
                 for c in range(len(CLASSES)):
                     cls_protos.append(F.normalize(all_txt_emb[proto_labels_t == c].mean(dim=0, keepdim=True), dim=-1))
-                cls_protos_t = torch.cat(cls_protos, dim=0)  # [C, D]
+                cls_protos_t = torch.cat(cls_protos, dim=0)
                 cls_logits = (img_emb @ cls_protos_t.T) / args.temperature
                 loss_proto = F.cross_entropy(cls_logits, labels)
 
@@ -273,7 +260,7 @@ def main():
                 "args": vars(args),
             }, out_path)
 
-    # Final evaluation on test set with both seen and strictly unseen prompts
+
     ckpt = torch.load(out_path, map_location=device, weights_only=False)
     model.load_state_dict(ckpt["model_state_dict"])
     test_seen = evaluate_zeroshot(model, test_loader, tokenizer, TRAIN_PROMPTS, device)
@@ -300,3 +287,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Aligns ResNet50CLIP image and text encoders using fused Triton symmetric InfoNCE plus live class text-prototype loss.

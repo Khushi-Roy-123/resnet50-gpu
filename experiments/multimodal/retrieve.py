@@ -1,12 +1,3 @@
-"""
-Text-to-Image Retrieval over all 7,301 unlabeled images in data/seg_pred/seg_pred/
-using the trained ResNet50-CLIP multimodal checkpoint.
-
-Saves:
-  - results/clip_retrieval_results.json
-  - results/clip_retrieval_report.md
-"""
-
 from __future__ import annotations
 
 import json
@@ -82,12 +73,12 @@ def main():
             emb = model.encode_image(imgs)
         all_embs.append(emb.float())
         all_paths.extend(paths)
-    img_matrix = torch.cat(all_embs, dim=0)  # [N, D] on GPU
+    img_matrix = torch.cat(all_embs, dim=0)
     torch.cuda.synchronize()
     encode_sec = time.perf_counter() - t0
     print(f"Encoded {len(all_paths)} images in {encode_sec:.2f}s ({len(all_paths)/encode_sec:.1f} img/s)")
 
-    # Encode queries and retrieve top-5 images per query
+
     query_ids, query_mask = tokenizer.encode_batch(RETRIEVAL_QUERIES)
     query_ids = query_ids.to(device)
     query_mask = query_mask.to(device)
@@ -96,12 +87,12 @@ def main():
     t_q = time.perf_counter()
     with autocast(device_type="cuda", dtype=torch.float16, enabled=device == "cuda"):
         q_embs = model.encode_text(query_ids, query_mask)
-    sims = q_embs.float() @ img_matrix.T  # [Q, N]
+    sims = q_embs.float() @ img_matrix.T
     top_scores, top_indices = torch.topk(sims, k=5, dim=1)
     torch.cuda.synchronize()
     query_ms = (time.perf_counter() - t_q) * 1000.0
 
-    # Also compute predicted class distribution across all 7,301 unlabeled images via unseen prompts
+
     cls_embs = []
     for cls_name in CLASSES:
         c_ids, c_mask = tokenizer.encode_batch(UNSEEN_EVAL_PROMPTS[cls_name])
@@ -164,3 +155,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Encodes all 7,301 unlabeled seg_pred images and runs batched text-to-image retrieval and zero-shot class distribution analysis.

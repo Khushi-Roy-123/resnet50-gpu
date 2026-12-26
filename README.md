@@ -128,28 +128,7 @@ Self-contained architecture ([`experiments/multimodal/model.py`](experiments/mul
 
 ---
 
-## Repository Layout
-
-```text
-ResNet-50/
-├── src/
-│   ├── data.py, models/resnet.py, training/{train,evaluate}.py
-│   ├── cuda/{residual_relu.cpp,residual_relu.cu}
-│   └── benchmarking/{final_benchmark,validate_final_results,benchmark_batch_scaling,benchmark_residual_triton,test_residual_cuda,regression_test_resnet}.py
-├── experiments/
-│   ├── contrastive/{fused_infonce_triton,benchmark_infonce,supcon_loss,train_supcon}.py
-│   ├── multimodal/{text_data,model,train_clip,retrieve}.py
-│   ├── profiling/{profiler,profile_compiled,profile_convolutions,analyze_gpu_bottlenecks,analyze_inference_resources}.py
-│   ├── convolution/{benchmark_conv_shapes,benchmark_conv_layer}.py
-│   └── backend/{benchmark_backend_options,benchmark_full_cudnn}.py
-├── scripts/generate_figures.py
-├── results/
-│   ├── figures/01..08_*.png
-│   └── historical/torch-2.13-cu130/
-├── DATASET_CHECKPOINT.md, check_data.py, check_gpu.py, pyproject.toml, uv.lock
-```
-
-## Quick Commands
+## Commands
 
 ```bash
 # Canonical ResNet-50 inference benchmark + independent validation

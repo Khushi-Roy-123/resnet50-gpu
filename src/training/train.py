@@ -8,7 +8,7 @@ from torch.amp import autocast, GradScaler
 from src.models.resnet import get_model
 from src.data import get_loaders
 
-# Configuration
+
 BATCH_SIZE = 16
 EPOCHS_HEAD = 3
 EPOCHS_FINE = 5
@@ -16,7 +16,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 CHECKPOINT_PATH = Path("results/best_model.pth")
 CHECKPOINT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-# Data
+
 train_loader, val_loader, test_loader = get_loaders(
     path="data",
     batch_size=BATCH_SIZE
@@ -25,7 +25,7 @@ train_loader, val_loader, test_loader = get_loaders(
 classes = train_loader.dataset.dataset.classes
 print("Classes:", classes)
 
-# Model
+
 model = get_model(num_classes=len(classes))
 model = model.to(DEVICE)
 
@@ -100,7 +100,7 @@ def train_stage(epochs, lr, stage):
                 "val_accuracy": best_acc
             }, CHECKPOINT_PATH)
 
-# Stage 1: Classification head
+
 for p in model.parameters():
     p.requires_grad = False
 
@@ -109,7 +109,7 @@ for p in model.fc.parameters():
 
 train_stage(EPOCHS_HEAD, 1e-3, "HEAD")
 
-# Stage 2: Fine-tune layer4
+
 for p in model.layer4.parameters():
     p.requires_grad = True
 
@@ -117,3 +117,5 @@ train_stage(EPOCHS_FINE, 1e-4, "FINE-TUNE")
 
 print("Best validation accuracy:", best_acc)
 print("Model saved!")
+
+# Two-stage FP16 AMP transfer-learning script that trains the head first, then fine-tunes layer4, saving the best checkpoint.

@@ -493,3 +493,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Profiles compiled FP16 channels-last ResNet-50 across batch sizes to measure utilization, memory, launch overhead, and top kernels.

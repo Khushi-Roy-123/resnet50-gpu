@@ -1,1 +1,1 @@
-"""Contrastive learning and fused Triton InfoNCE experiments."""
+# Package marker for contrastive learning losses, Triton InfoNCE kernels, and training scripts.

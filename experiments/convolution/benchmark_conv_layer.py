@@ -307,3 +307,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Microbenchmarks repeated layer3.1.conv2-layer3.5.conv2 convolutions in isolation using CUDA Graphs.

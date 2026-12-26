@@ -1,15 +1,3 @@
-"""
-Correctness (forward + backward gradients), latency, and peak-memory benchmark
-comparing:
-  1. PyTorch eager symmetric InfoNCE
-  2. PyTorch torch.compile symmetric InfoNCE
-  3. Custom Fused Triton online-softmax symmetric InfoNCE
-
-Writes:
-  - results/contrastive_infonce_benchmark.csv
-  - results/contrastive_infonce_report.md
-"""
-
 from __future__ import annotations
 
 import csv
@@ -36,7 +24,7 @@ def check_correctness():
 
     cases = [
         (64, 128, torch.float16),
-        (130, 128, torch.float16),   # non-power-of-two N
+        (130, 128, torch.float16),
         (256, 256, torch.float16),
         (512, 128, torch.bfloat16),
         (128, 128, torch.float32),
@@ -46,13 +34,13 @@ def check_correctness():
         q_base = F.normalize(torch.randn(N, D, device=DEVICE, dtype=torch.float32), dim=-1)
         k_base = F.normalize(torch.randn(N, D, device=DEVICE, dtype=torch.float32), dim=-1)
 
-        # FP32 high-precision reference
+
         q_ref = q_base.clone().requires_grad_(True)
         k_ref = k_base.clone().requires_grad_(True)
         loss_ref = pytorch_symmetric_infonce_loss(q_ref, k_ref, temperature=0.07)
         loss_ref.backward()
 
-        # Triton implementation
+
         q_tri = q_base.to(dtype).detach().requires_grad_(True)
         k_tri = k_base.to(dtype).detach().requires_grad_(True)
         loss_tri = fused_symmetric_infonce_loss(q_tri, k_tri, temperature=0.07)
@@ -62,7 +50,7 @@ def check_correctness():
         dq_err = (q_tri.grad.float() - q_ref.grad.float()).abs().max().item()
         dk_err = (k_tri.grad.float() - k_ref.grad.float()).abs().max().item()
 
-        # Triton tl.dot uses TF32 for FP32 inputs by default (~1e-3 mantissa precision).
+
         tol_loss = 2e-2 if dtype in (torch.float16, torch.bfloat16) else 2e-3
         tol_grad = 2e-2 if dtype in (torch.float16, torch.bfloat16) else 2e-3
 
@@ -78,8 +66,7 @@ def check_correctness():
 
 
 def measure_fwd_bwd(fn, q_src: torch.Tensor, k_src: torch.Tensor, warmup: int = 10, reps: int = 30):
-    """Returns (median_ms, peak_alloc_mib)."""
-    # Warmup (excluded from timing & memory stats)
+
     for _ in range(warmup):
         q = q_src.detach().clone().requires_grad_(True)
         k = k_src.detach().clone().requires_grad_(True)
@@ -87,7 +74,7 @@ def measure_fwd_bwd(fn, q_src: torch.Tensor, k_src: torch.Tensor, warmup: int = 
         loss.backward()
     torch.cuda.synchronize()
 
-    # Memory measurement on a single clean fwd+bwd step
+
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
     base_mem = torch.cuda.memory_allocated()
@@ -99,7 +86,7 @@ def measure_fwd_bwd(fn, q_src: torch.Tensor, k_src: torch.Tensor, warmup: int = 
     torch.cuda.synchronize()
     peak_extra_mib = (torch.cuda.max_memory_allocated() - base_mem) / (1024 * 1024)
 
-    # Latency measurement via CUDA events
+
     times = []
     start_evt = torch.cuda.Event(enable_timing=True)
     end_evt = torch.cuda.Event(enable_timing=True)
@@ -224,3 +211,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Verifies forward/backward correctness and benchmarks latency and peak VRAM of fused Triton InfoNCE vs PyTorch eager and torch.compile.

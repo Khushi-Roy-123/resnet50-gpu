@@ -1,4 +1,4 @@
-grep -nE "RAW_RESULTS|SUMMARY|REPORT|OUTPUT|to_csv|write_text|write_text" src/benchmarking/final_benchmark.pygrep -nE "RAW_RESULTS|SUMMARY|REPORT|OUTPUT|to_csv|write_text|write_text" src/benchmarking/final_benchmark.pyimport copy
+import copy
 import csv
 import statistics
 from pathlib import Path
@@ -263,3 +263,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Ablates cuDNN benchmark mode, TF32, and torch.compile modes on ResNet-50 inference.

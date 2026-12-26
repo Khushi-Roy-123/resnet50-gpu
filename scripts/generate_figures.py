@@ -1,11 +1,3 @@
-"""
-Generate publication-quality PNG charts for all ResNet-50 optimization,
-profiling, custom Triton InfoNCE, contrastive training, and multimodal CLIP results.
-
-Uses Pillow (2x supersampled anti-aliasing) + NumPy + pandas — zero extra dependencies.
-Outputs saved to results/figures/.
-"""
-
 from __future__ import annotations
 
 import json
@@ -19,10 +11,10 @@ from PIL import Image, ImageDraw, ImageFont
 OUT_DIR = Path("results/figures")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# 2x supersampling for crisp anti-aliased lines and curves
+
 SS = 2
 
-# Fonts (fallback gracefully if a specific weight is missing)
+
 FONT_DIR = Path("/usr/share/fonts/truetype/liberation")
 def _load_font(candidates: list[str], size: int) -> ImageFont.FreeTypeFont:
     for name in candidates:
@@ -40,7 +32,7 @@ F_VAL = _load_font(["LiberationSans-Bold.ttf", "LiberationSansNarrow-Bold.ttf", 
 F_LEG = _load_font(["LiberationSans-Regular.ttf", "LiberationSerif-Regular.ttf", "LiberationMono-Regular.ttf"], 13)
 F_NOTE = _load_font(["LiberationSans-Italic.ttf", "LiberationSans-Regular.ttf", "LiberationMono-Regular.ttf"], 12)
 
-# Palette (modern GitHub-friendly light theme)
+
 BG = (255, 255, 255)
 TEXT = (17, 24, 39)
 MUTED = (107, 114, 128)
@@ -64,7 +56,7 @@ def new_canvas(w: int, h: int, title: str, subtitle: str = ""):
     d.text((52 * SS, 26 * SS), title, fill=TEXT, font=F_TITLE)
     if subtitle:
         d.text((52 * SS, 60 * SS), subtitle, fill=MUTED, font=F_SUB)
-    # Subtle top accent bar
+
     d.rectangle([0, 0, w * SS, 6 * SS], fill=BLUE)
     return img, d
 
@@ -157,7 +149,7 @@ def draw_grouped_bars(
             return y1 - (v / ymax) * h
         tick_vals = [ymax * i / n_ticks for i in range(n_ticks + 1)]
 
-    # Background & gridlines
+
     d.rectangle([x0, y0, x1, y1], fill=CARD)
     for tv in tick_vals:
         py = map_y(tv)
@@ -189,7 +181,7 @@ def draw_grouped_bars(
             draw_centered_text(d, (bx0 + bx1) / 2, by0 - 10 * SS, lbl, F_VAL, TEXT)
         draw_centered_text(d, x0 + (ci + 0.5) * group_w, y1 + 18 * SS, cat, F_TICK, TEXT)
 
-    # Y label (horizontal above top-left for clean readability)
+
     d.text((x0, y0 - 26 * SS), y_label, fill=AXIS_LINE if False else TEXT, font=F_AXIS)
 
 
@@ -252,7 +244,7 @@ def draw_line_chart(
     d.line([(x0, y0), (x0, y1)], fill=AXIS_LINE, width=2 * SS)
     d.line([(x0, y1), (x1, y1)], fill=AXIS_LINE, width=2 * SS)
 
-    # Optional horizontal reference line (dashed)
+
     if h_ref is not None:
         ry, rlbl, rcol = h_ref
         py = map_y(ry)
@@ -281,9 +273,6 @@ def draw_line_chart(
     draw_centered_text(d, (x0 + x1) / 2, y1 + 42 * SS, x_label, F_AXIS, TEXT)
 
 
-# ============================================================
-# Figure 1: Canonical ResNet-50 Throughput vs Batch Size
-# ============================================================
 def fig1_throughput():
     df = pd.read_csv("results/final_benchmark_summary.csv")
     batches = [1, 8, 16, 32]
@@ -311,9 +300,6 @@ def fig1_throughput():
     save_fig(img, "01_throughput_vs_batch.png")
 
 
-# ============================================================
-# Figure 2: Latency & Speedup vs FP32 Baseline
-# ============================================================
 def fig2_latency_speedup():
     df = pd.read_csv("results/final_benchmark_summary.csv")
     batches = [1, 8, 16, 32]
@@ -345,9 +331,6 @@ def fig2_latency_speedup():
     save_fig(img, "02_latency_and_speedup.png")
 
 
-# ============================================================
-# Figure 3: Batch Scaling Trade-off (Throughput & P50/P95 Latency)
-# ============================================================
 def fig3_batch_scaling():
     df = pd.read_csv("results/batch_scaling_summary.csv")
     comp = df[df["configuration"] == "compiled"].sort_values("batch_size")
@@ -360,7 +343,7 @@ def fig3_batch_scaling():
     )
     draw_legend_row(d, 52, 102, [("Compiled throughput / P50", BLUE), ("Eager throughput / P50", AMBER), ("Compiled P95", RED)], gap=26)
 
-    # Left: Throughput vs Batch
+
     x_comp = list(range(len(comp)))
     x_labels = [str(int(b)) for b in comp["batch_size"]]
     eager_map = dict(zip(eager["batch_size"], eager["sustained_throughput_mean_images_per_sec"]))
@@ -375,7 +358,7 @@ def fig3_batch_scaling():
         "Batch Size", "Sustained Throughput (images/s)", x_tick_labels=x_labels, y_min=0, y_max=1350,
     )
 
-    # Right: Latency P50 & P95 vs Batch
+
     eager_p50_map = dict(zip(eager["batch_size"], eager["latency_p50_ms"]))
     eager_p50_y = [float(eager_p50_map[b]) if b in eager_p50_map else None for b in comp["batch_size"]]
     draw_line_chart(
@@ -391,9 +374,6 @@ def fig3_batch_scaling():
     save_fig(img, "03_batch_scaling_tradeoff.png")
 
 
-# ============================================================
-# Figure 4: GPU Utilization & Peak Memory (Compiled Bottleneck)
-# ============================================================
 def fig4_gpu_bottleneck():
     df = pd.read_csv("results/gpu_bottleneck_batch_metrics.csv").sort_values("batch_size")
     cats = [f"Batch {int(b)}" for b in df["batch_size"]]
@@ -425,9 +405,6 @@ def fig4_gpu_bottleneck():
     save_fig(img, "04_gpu_utilization_and_memory.png")
 
 
-# ============================================================
-# Figure 5: Top 10 Compiled Convolution Layers (Horizontal Bars)
-# ============================================================
 def fig5_top_convs():
     df = pd.read_csv("results/compiled_convolution_top10.csv").head(10).iloc[::-1]
     labels = []
@@ -470,9 +447,6 @@ def fig5_top_convs():
     save_fig(img, "05_top_convolutions_breakdown.png")
 
 
-# ============================================================
-# Figure 6: Custom Fused Triton InfoNCE — Speed & Memory Win!
-# ============================================================
 def fig6_infonce():
     df = pd.read_csv("results/contrastive_infonce_benchmark.csv")
     ns = sorted(df["N"].unique())
@@ -509,7 +483,7 @@ def fig6_infonce():
         "Batch Size N", "Peak Extra VRAM (MiB, log scale)",
         x_tick_labels=x_labels, log_y=True,
     )
-    # Callout badges at N=8192
+
     d.rounded_rectangle([395 * SS, 180 * SS, 610 * SS, 224 * SS], radius=6 * SS, fill=(236, 253, 245), outline=EMERALD, width=2 * SS)
     draw_centered_text(d, 502 * SS, 202 * SS, "N=8192: 1.49x faster vs compile", F_VAL, EMERALD)
 
@@ -520,9 +494,6 @@ def fig6_infonce():
     save_fig(img, "06_infonce_triton_speed_and_memory.png")
 
 
-# ============================================================
-# Figure 7: Contrastive Training Comparison (Val/Test Accuracy)
-# ============================================================
 def fig7_contrastive_training():
     t_sum = json.loads(Path("results/triton_infonce_training_summary.json").read_text())
     s_sum = json.loads(Path("results/supcon_training_summary.json").read_text())
@@ -552,7 +523,7 @@ def fig7_contrastive_training():
         h_ref_pos="left_above",
     )
 
-    # Right: Final Test Accuracy Bar Comparison (zoomed 91-94.5% so gain is visible)
+
     rx0, ry0, rx1, ry1 = 775 * SS, 165 * SS, 1250 * SS, 510 * SS
     rmin, rmax = 91.5, 94.5
     d.rectangle([rx0, ry0, rx1, ry1], fill=CARD)
@@ -582,9 +553,6 @@ def fig7_contrastive_training():
     save_fig(img, "07_contrastive_training_results.png")
 
 
-# ============================================================
-# Figure 8: Multimodal ResNet50-CLIP Zero-Shot & Unlabeled Dist
-# ============================================================
 def fig8_clip_multimodal():
     clip_sum = json.loads(Path("results/clip_training_summary.json").read_text())
     ret = json.loads(Path("results/clip_retrieval_results.json").read_text())
@@ -643,3 +611,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Generates all 8 publication-quality PNG charts in results/figures/ using 2x supersampled Pillow rendering.

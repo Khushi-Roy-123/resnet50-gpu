@@ -1,13 +1,3 @@
-"""
-Fine-tune ResNet-50 with hybrid Cross-Entropy + Contrastive Learning
-(SupCon or paired-view InfoNCE using the custom fused Triton kernel).
-
-Usage:
-  python -m experiments.contrastive.train_supcon --loss triton_infonce
-  python -m experiments.contrastive.train_supcon --loss supcon
-  python -m experiments.contrastive.train_supcon --loss pytorch_infonce
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -41,12 +31,11 @@ def set_seed(seed: int):
 
 
 class ResNet50Contrastive(nn.Module):
-    """ResNet-50 backbone with both a linear classifier head and a projection head."""
 
     def __init__(self, num_classes: int = 6, proj_dim: int = 128):
         super().__init__()
         backbone = resnet50(weights=ResNet50_Weights.DEFAULT)
-        feat_dim = backbone.fc.in_features  # 2048
+        feat_dim = backbone.fc.in_features
         backbone.fc = nn.Identity()
         self.backbone = backbone
         self.classifier = nn.Linear(feat_dim, num_classes)
@@ -173,7 +162,7 @@ def train_one_epoch(
 
             loss_ce = 0.5 * (ce(logits1, y) + ce(logits2, y))
             if loss_type == "supcon":
-                feats = torch.stack([z1, z2], dim=1)  # [B, 2, D]
+                feats = torch.stack([z1, z2], dim=1)
                 loss_con = contrastive_fn(feats, y)
             else:
                 loss_con = contrastive_fn(z1, z2)
@@ -234,7 +223,7 @@ def main():
         f"temp={args.temperature} | lambda={args.contrastive_weight}"
     )
 
-    # Stage 1: Freeze backbone, train classifier + projector
+
     for p in model.backbone.parameters():
         p.requires_grad = False
     for p in model.classifier.parameters():
@@ -275,13 +264,13 @@ def main():
     if args.epochs_head > 0:
         run_stage("HEAD", args.epochs_head, lr=1e-3)
 
-    # Stage 2: Unfreeze layer4 for joint contrastive + CE fine-tuning
+
     if args.epochs_fine > 0:
         for p in model.backbone.layer4.parameters():
             p.requires_grad = True
         run_stage("FINE-TUNE", args.epochs_fine, lr=1e-4)
 
-    # Evaluate best checkpoint on test set
+
     ckpt = torch.load(out_path, map_location=device, weights_only=False)
     model.load_state_dict(ckpt["model_state_dict"])
     te_loss, te_acc = evaluate(model, test_loader, device, max_batches=args.max_batches)
@@ -305,3 +294,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Two-stage FP16 AMP trainer for ResNet-50 using hybrid Cross-Entropy plus SupCon or fused Triton InfoNCE loss.

@@ -320,3 +320,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Checks eager vs compiled FP16 channels-last ResNet-50 numerical and prediction agreement on the test set.

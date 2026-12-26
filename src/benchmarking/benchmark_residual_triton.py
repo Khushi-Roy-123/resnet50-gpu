@@ -158,3 +158,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Unified microbenchmark comparing PyTorch eager, torch.compile, Triton, scalar CUDA, and half2 CUDA residual Add+ReLU kernels.

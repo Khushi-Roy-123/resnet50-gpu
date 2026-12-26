@@ -1,8 +1,3 @@
-"""
-Scene caption datasets (strictly disjoint train vs unseen eval prompts)
-and a self-contained tokenizer for zero-dependency multimodal CLIP training.
-"""
-
 from __future__ import annotations
 
 import re
@@ -12,7 +7,7 @@ import torch
 
 CLASSES = ("buildings", "forest", "glacier", "mountain", "sea", "street")
 
-# Rich training descriptions per class (used only during training)
+
 TRAIN_PROMPTS: Dict[str, List[str]] = {
     "buildings": [
         "a photo of buildings",
@@ -88,7 +83,7 @@ TRAIN_PROMPTS: Dict[str, List[str]] = {
     ],
 }
 
-# Strictly disjoint prompts for unseen-prompt evaluation
+
 UNSEEN_EVAL_PROMPTS: Dict[str, List[str]] = {
     "buildings": [
         "structures constructed of stone glass or steel",
@@ -122,7 +117,7 @@ UNSEEN_EVAL_PROMPTS: Dict[str, List[str]] = {
     ],
 }
 
-# Free-form retrieval queries to run over the unlabeled 7,301 seg_pred images
+
 RETRIEVAL_QUERIES: List[str] = [
     "snowy rocky mountain peak under clouds",
     "tall urban buildings and glass architecture",
@@ -138,7 +133,6 @@ def _tokenize(text: str) -> List[str]:
 
 
 class SimpleSceneTokenizer:
-    """Lightweight deterministic word tokenizer for scene descriptions."""
 
     PAD_TOKEN = "<pad>"
     UNK_TOKEN = "<unk>"
@@ -192,6 +186,8 @@ def build_default_tokenizer(max_len: int = 16) -> SimpleSceneTokenizer:
     all_texts: List[str] = []
     for prompts in TRAIN_PROMPTS.values():
         all_texts.extend(prompts)
-    # Also include class names so single-word prompts are always in vocab
+
     all_texts.extend(CLASSES)
     return SimpleSceneTokenizer(all_texts, max_len=max_len)
+
+# Defines disjoint train vs unseen-eval scene prompts, retrieval queries, and a self-contained word tokenizer.

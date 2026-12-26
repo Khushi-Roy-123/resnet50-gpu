@@ -410,3 +410,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Independently recalculates summary statistics, speedups, variability flags, and accuracy gates from final benchmark raw CSVs.

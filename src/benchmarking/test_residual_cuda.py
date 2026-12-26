@@ -1,4 +1,3 @@
-
 import torch
 from torch.utils.cpp_extension import load
 from pathlib import Path
@@ -53,13 +52,13 @@ for shape in shapes:
     print(f"\nShape: {shape}")
     test_case(a, b, str(shape))
 
-# Odd number of elements: tests tail handling.
+
 a = torch.randn(1001, device="cuda", dtype=torch.float16)
 b = torch.randn(1001, device="cuda", dtype=torch.float16)
 print("\nOdd-sized test:")
 test_case(a, b, "odd-1001")
 
-# Unaligned contiguous views: should safely fall back to scalar.
+
 a_base = torch.randn(1002, device="cuda", dtype=torch.float16)
 b_base = torch.randn(1002, device="cuda", dtype=torch.float16)
 a = a_base[1:]
@@ -69,3 +68,5 @@ print("\nUnaligned input test:")
 test_case(a, b, "unaligned-1001")
 
 print("\nAll correctness tests passed.")
+
+# Correctness tests for scalar and half2 CUDA residual Add+ReLU kernels across ResNet shapes, odd lengths, and unaligned views.

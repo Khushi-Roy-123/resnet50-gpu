@@ -427,3 +427,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Benchmarks FP16 channels-last ResNet-50 latency percentiles (P50/P95/P99), sustained throughput, and memory across batch sizes 1 to 64.

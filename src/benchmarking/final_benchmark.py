@@ -346,3 +346,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Canonical full-model benchmark evaluating 5 precision/layout/compile configurations across batches 1, 8, 16, and 32 with CUDA Graphs and accuracy checks.

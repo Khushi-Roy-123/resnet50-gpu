@@ -1,9 +1,3 @@
-"""
-Lightweight CLIP-style Multimodal Model:
-  - Image Encoder: Fine-tuned ResNet-50 backbone (2048-d) -> MLP projection -> D-dim L2-norm
-  - Text Encoder:  Token Embedding + Pos Embedding + 2-layer Transformer -> masked mean pool -> MLP -> D-dim L2-norm
-"""
-
 from __future__ import annotations
 
 import math
@@ -24,7 +18,7 @@ class SinusoidalPositionalEncoding(nn.Module):
         div = torch.exp(torch.arange(0, d_model, 2, dtype=torch.float32) * (-math.log(10000.0) / d_model))
         pe[:, 0::2] = torch.sin(pos * div)
         pe[:, 1::2] = torch.cos(pos * div)
-        self.register_buffer("pe", pe.unsqueeze(0))  # [1, max_len, d_model]
+        self.register_buffer("pe", pe.unsqueeze(0))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return x + self.pe[:, : x.size(1)]
@@ -62,16 +56,12 @@ class TextTransformerEncoder(nn.Module):
         )
 
     def forward(self, input_ids: torch.Tensor, attn_mask: torch.Tensor) -> torch.Tensor:
-        """
-        input_ids: [B, L]
-        attn_mask: [B, L] bool (True for valid tokens, False for pad)
-        """
         x = self.pos_enc(self.token_emb(input_ids))
-        key_padding_mask = ~attn_mask  # Transformer expects True for pads
+        key_padding_mask = ~attn_mask
         x = self.encoder(x, src_key_padding_mask=key_padding_mask)
         x = self.norm(x)
 
-        # Masked mean pooling
+
         mask_f = attn_mask.unsqueeze(-1).to(x.dtype)
         pooled = (x * mask_f).sum(dim=1) / mask_f.sum(dim=1).clamp(min=1.0)
         return F.normalize(self.proj(pooled), dim=-1)
@@ -118,3 +108,5 @@ class ResNet50CLIP(nn.Module):
         img_emb = self.encode_image(images)
         txt_emb = self.encode_text(input_ids, attn_mask)
         return img_emb, txt_emb
+
+# Defines ResNet50CLIP pairing a ResNet-50 visual backbone with a 2-layer Transformer text encoder and L2-normalized projection heads.

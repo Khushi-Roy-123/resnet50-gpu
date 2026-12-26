@@ -1,20 +1,3 @@
-"""
-Fused Online-Softmax InfoNCE Loss in Triton (Forward + Backward).
-
-FlashAttention-style tiled implementation that NEVER materializes the full
-N x N similarity matrix in GPU HBM. Memory for saved activations drops from
-O(N^2) to O(N).
-
-Supports paired/cross-modal InfoNCE:
-    Q: [N, D] query embeddings (e.g., view 1 or image embeddings)
-    K: [N, D] key embeddings   (e.g., view 2 or text embeddings)
-    positive pair for row i is (Q[i], K[i])
-
-Note:
-    Input embeddings should be L2-normalized if cosine similarity is desired.
-    Computes in FP32 accumulation for numerical stability with FP16/BF16/FP32 inputs.
-"""
-
 from __future__ import annotations
 
 import torch
@@ -39,10 +22,6 @@ def _infonce_fwd_kernel(
     BLOCK_N: tl.constexpr,
     BLOCK_D: tl.constexpr,
 ):
-    """
-    Computes row-wise log-sum-exp and InfoNCE loss:
-        loss[i] = log(sum_j exp(scale * dot(Q[i], K[j]))) - scale * dot(Q[i], K[i])
-    """
     pid_m = tl.program_id(0)
     offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
     mask_m = offs_m < N
@@ -50,11 +29,11 @@ def _infonce_fwd_kernel(
     offs_d = tl.arange(0, BLOCK_D)
     mask_d = offs_d < D
 
-    # Load Q tile [BLOCK_M, BLOCK_D]
+
     q_ptrs = Q_ptr + offs_m[:, None] * stride_qm + offs_d[None, :] * stride_qd
     q = tl.load(q_ptrs, mask=mask_m[:, None] & mask_d[None, :], other=0.0)
 
-    # Online softmax accumulators (FP32)
+
     m_i = tl.full([BLOCK_M], value=-float("inf"), dtype=tl.float32)
     l_i = tl.zeros([BLOCK_M], dtype=tl.float32)
     pos_i = tl.zeros([BLOCK_M], dtype=tl.float32)
@@ -63,21 +42,21 @@ def _infonce_fwd_kernel(
         offs_n = start_n + tl.arange(0, BLOCK_N)
         mask_n = offs_n < N
 
-        # Load K tile [BLOCK_N, BLOCK_D]
+
         k_ptrs = K_ptr + offs_n[:, None] * stride_km + offs_d[None, :] * stride_kd
         k = tl.load(k_ptrs, mask=mask_n[:, None] & mask_d[None, :], other=0.0)
 
-        # Compute similarity tile [BLOCK_M, BLOCK_N] in FP32
+
         logits = tl.dot(q, tl.trans(k)).to(tl.float32) * scale
 
-        # Mask out-of-bounds columns with -inf
+
         logits = tl.where(mask_n[None, :], logits, -float("inf"))
 
-        # Capture positive diagonal logits where offs_m == offs_n
+
         diag_mask = (offs_m[:, None] == offs_n[None, :]) & mask_m[:, None] & mask_n[None, :]
         pos_i += tl.sum(tl.where(diag_mask, logits, 0.0), axis=1)
 
-        # Online LSE update
+
         m_ij = tl.max(logits, axis=1)
         m_new = tl.maximum(m_i, m_ij)
         alpha = tl.exp(m_i - m_new)
@@ -112,9 +91,6 @@ def _infonce_bwd_dq_kernel(
     BLOCK_N: tl.constexpr,
     BLOCK_D: tl.constexpr,
 ):
-    """
-    Computes dQ[i] = scale * sum_j dL[i] * (softmax(S_i)_j - delta_ij) * K[j]
-    """
     pid_m = tl.program_id(0)
     offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
     mask_m = offs_m < N
@@ -141,7 +117,7 @@ def _infonce_bwd_dq_kernel(
         probs = tl.exp(logits - lse[:, None])
         probs = tl.where(mask_n[None, :], probs, 0.0)
 
-        # Subtract 1 on positive diagonal (i == j)
+
         diag_mask = (offs_m[:, None] == offs_n[None, :]) & mask_m[:, None] & mask_n[None, :]
         dS = (probs - tl.where(diag_mask, 1.0, 0.0)) * dl[:, None]
 
@@ -172,9 +148,6 @@ def _infonce_bwd_dk_kernel(
     BLOCK_N: tl.constexpr,
     BLOCK_D: tl.constexpr,
 ):
-    """
-    Computes dK[j] = scale * sum_i dL[i] * (softmax(S_i)_j - delta_ij) * Q[i]
-    """
     pid_n = tl.program_id(0)
     offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
     mask_n = offs_n < N
@@ -197,7 +170,7 @@ def _infonce_bwd_dk_kernel(
         lse = tl.load(LSE_ptr + offs_m, mask=mask_m, other=0.0)
         dl = tl.load(dL_ptr + offs_m, mask=mask_m, other=0.0)
 
-        # logits_T: [BLOCK_N, BLOCK_M] where entry (j, i) = scale * dot(K[j], Q[i])
+
         logits_t = tl.dot(k, tl.trans(q)).to(tl.float32) * scale
         probs_t = tl.exp(logits_t - lse[None, :])
         probs_t = tl.where(mask_m[None, :], probs_t, 0.0)
@@ -271,7 +244,7 @@ class _FusedInfoNCEFn(torch.autograd.Function):
         BLOCK_D = ctx.block_d
         num_stages = ctx.num_stages
 
-        # dL_i = grad_output / N for every sample i
+
         dl = torch.full((N,), float(grad_output.item()) / N, device=q_c.device, dtype=torch.float32)
 
         dq = torch.empty_like(q_c)
@@ -325,7 +298,6 @@ class _FusedInfoNCEFn(torch.autograd.Function):
 
 
 def fused_infonce_loss(q: torch.Tensor, k: torch.Tensor, temperature: float = 0.07) -> torch.Tensor:
-    """One-directional paired InfoNCE loss using fused online-softmax Triton kernels."""
     return _FusedInfoNCEFn.apply(q, k, temperature)
 
 
@@ -334,7 +306,6 @@ def fused_symmetric_infonce_loss(
     k: torch.Tensor,
     temperature: float = 0.07,
 ) -> torch.Tensor:
-    """Symmetric CLIP-style / paired InfoNCE loss: 0.5 * (L(Q->K) + L(K->Q))."""
     return 0.5 * (
         _FusedInfoNCEFn.apply(q, k, temperature)
         + _FusedInfoNCEFn.apply(k, q, temperature)
@@ -342,7 +313,6 @@ def fused_symmetric_infonce_loss(
 
 
 def pytorch_infonce_loss(q: torch.Tensor, k: torch.Tensor, temperature: float = 0.07) -> torch.Tensor:
-    """Reference PyTorch one-directional InfoNCE loss (materializes full N x N logits)."""
     logits = (q @ k.T).float() / temperature
     labels = torch.arange(q.shape[0], device=q.device)
     return torch.nn.functional.cross_entropy(logits, labels)
@@ -353,8 +323,9 @@ def pytorch_symmetric_infonce_loss(
     k: torch.Tensor,
     temperature: float = 0.07,
 ) -> torch.Tensor:
-    """Reference PyTorch symmetric InfoNCE loss."""
     return 0.5 * (
         pytorch_infonce_loss(q, k, temperature)
         + pytorch_infonce_loss(k, q, temperature)
     )
+
+# Implements FlashAttention-style tiled online-softmax InfoNCE loss in Triton (forward and backward) with O(N) activation memory.

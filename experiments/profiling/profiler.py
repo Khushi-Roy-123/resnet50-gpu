@@ -1,4 +1,3 @@
-
 from collections import defaultdict
 from pathlib import Path
 
@@ -251,3 +250,5 @@ def run_profile(compiled=False):
 
 if __name__ == "__main__":
     run_profile()
+
+# Shared PyTorch Profiler utility for inspecting eager or compiled ResNet-50 operators, shapes, and CUDA kernels.

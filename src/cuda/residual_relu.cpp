@@ -1,4 +1,3 @@
-
 #include <torch/extension.h>
 #include <cstdint>
 
@@ -60,7 +59,7 @@ void residual_relu_half2(
 ) {
     check_inputs(a, b, out);
 
-    // half2 requires 4-byte alignment.
+
     bool aligned =
         reinterpret_cast<uintptr_t>(a.data_ptr()) % 4 == 0 &&
         reinterpret_cast<uintptr_t>(b.data_ptr()) % 4 == 0 &&
@@ -78,3 +77,5 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("residual_relu", &residual_relu, "Scalar residual ReLU");
     m.def("residual_relu_half2", &residual_relu_half2, "Half2 residual ReLU");
 }
+
+/* PyBind11 C++ binding validating inputs and dispatching scalar or 4-byte-aligned half2 CUDA residual Add+ReLU kernels. */

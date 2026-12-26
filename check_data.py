@@ -16,3 +16,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Prints dataset split sizes (train/val/test) and a sample batch shape to verify the data pipeline.

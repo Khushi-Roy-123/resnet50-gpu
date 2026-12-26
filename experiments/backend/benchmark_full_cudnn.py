@@ -294,3 +294,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Compares compiled FP16 channels-last ResNet-50 with torch.backends.cudnn.benchmark disabled vs enabled.

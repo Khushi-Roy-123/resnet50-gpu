@@ -313,3 +313,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Measures eager ResNet-50 batch scaling, GPU utilization, memory peaks, and profiler kernel launch statistics.

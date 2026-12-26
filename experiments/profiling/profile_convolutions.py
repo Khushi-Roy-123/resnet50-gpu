@@ -257,3 +257,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Profiles the compiled ResNet-50 model and exports the top 10 convolution operator groups by CUDA time to CSV.

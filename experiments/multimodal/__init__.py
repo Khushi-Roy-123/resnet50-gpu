@@ -1,1 +1,1 @@
-"""Lightweight CLIP-style multimodal alignment (ResNet-50 + Transformer text encoder)."""
+# Package marker for lightweight CLIP-style multimodal alignment and retrieval.

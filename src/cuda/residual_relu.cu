@@ -1,4 +1,3 @@
-
 #include <torch/extension.h>
 #include <cuda.h>
 #include <cuda_fp16.h>
@@ -6,7 +5,7 @@
 #include <ATen/cuda/CUDAContext.h>
 #include <c10/cuda/CUDAException.h>
 
-// Scalar implementation
+
 __global__ void residual_relu_kernel(
     const half* a,
     const half* b,
@@ -21,7 +20,7 @@ __global__ void residual_relu_kernel(
     }
 }
 
-// Half2 implementation: two FP16 elements per thread
+
 __global__ void residual_relu_half2_kernel(
     const half2* a,
     const half2* b,
@@ -36,7 +35,7 @@ __global__ void residual_relu_half2_kernel(
     }
 }
 
-// Handles one remaining element when n is odd
+
 __global__ void residual_relu_tail_kernel(
     const half* a,
     const half* b,
@@ -116,3 +115,5 @@ void residual_relu_half2_cuda(
         C10_CUDA_KERNEL_LAUNCH_CHECK();
     }
 }
+
+/* CUDA C++ implementations of scalar FP16, packed half2 FP16, and odd-length tail residual Add+ReLU kernels. */
