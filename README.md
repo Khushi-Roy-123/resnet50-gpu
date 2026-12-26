@@ -5,7 +5,7 @@ End-to-end GPU performance-engineering project on **NVIDIA RTX 5050 Laptop (Blac
 | Pillar | Key Metric | Delta vs. Baseline |
 |---|---:|---:|
 | **ResNet-50 Inference** (FP16 + `torch.compile` + CUDA Graphs) | **1,212.1 img/s** (B8) / **1.503 ms** (B1) | **7.71×** (B1), **4.77×** (B8) |
-| **Custom Triton InfoNCE Kernel** (`N=8,192, D=128`, FP16) | **10.81 ms** / **4.09 MiB** | **3.01× faster**, **249× less VRAM** vs. eager |
+| **Custom Triton InfoNCE Kernel** (`N=8,192, D=128`, FP16) | **9.93 ms** / **8.06 MiB** | **3.27× faster**, **127.0× less VRAM** vs. eager (**31.8× less** vs. compile) |
 | **Contrastive Fine-Tuning** (CE + Triton InfoNCE) | **93.67%** test acc (93.77% val) | **+0.74 pp** (**10.47%** relative error drop) |
 | **Multimodal ResNet50-CLIP** (unseen prompts) | **92.53%** zero-shot test acc | **444.2 img/s** index / **225.7 ms** retrieval (7,301 imgs) |
 
@@ -70,20 +70,22 @@ $$\text{LSE}_i = \log \sum_{j=0}^{N-1} \exp\!\left(\frac{Q_i \cdot K_j}{\tau}\ri
 
 $$\frac{\partial \mathcal{L}}{\partial Q_i} = \frac{1}{\tau}\sum_{j=0}^{N-1} g_i\!\left(e^{S_{ij} - \text{LSE}_i} - \delta_{ij}\right) K_j, \qquad \frac{\partial \mathcal{L}}{\partial K_j} = \frac{1}{\tau}\sum_{i=0}^{N-1} g_i\!\left(e^{S_{ij} - \text{LSE}_i} - \delta_{ij}\right) Q_i$$
 
-- **Memory complexity:** $O(N^2) \to O(N)$ (stores only `lse[N]` in FP32).
+- **Memory complexity:** $O(N^2) \to O(N)$ (stores only `lse[N]` in FP32; clean measurement includes `q.grad`, `k.grad`, and `dq`/`dk` temporaries with cuBLAS prewarmed and warmup tensors freed).
 - **Numerical verification (fwd + bwd vs. FP32 ref):**
   - `N=64, D=128, FP16`: $|\Delta \mathcal{L}| = 9.8\times 10^{-5}$, $\max|\Delta dQ| = 5.1\times 10^{-5}$, $\max|\Delta dK| = 4.5\times 10^{-5}$
   - `N=130, D=128, FP16`: $|\Delta \mathcal{L}| = 3.0\times 10^{-5}$, $\max|\Delta dQ| = 4.1\times 10^{-5}$, $\max|\Delta dK| = 3.2\times 10^{-5}$
   - `N=512, D=128, BF16`: $|\Delta \mathcal{L}| = 6.0\times 10^{-6}$, $\max|\Delta dQ| = 6.2\times 10^{-5}$, $\max|\Delta dK| = 8.8\times 10^{-5}$
 
-| $N$ (`D=128`, FP16) | Eager (ms / MiB) | `torch.compile` (ms / MiB) | **Triton Fused (ms / MiB)** | Speedup vs. Eager / Compile | VRAM Reduction vs. Eager / Compile |
+| $N$ (`D=128`, FP16) | Eager `1×` (ms / MiB) | `torch.compile` `1×` (ms / MiB) | **Triton Fused (ms / MiB)** | Speedup vs. Eager / Compile `1×` | VRAM Reduction vs. Eager / Compile `1×` |
 |---:|---:|---:|---:|---:|---:|
-| 256 | 1.066 / 32.50 | 0.808 / 32.38 | 0.987 / **0.13** | 1.08× / 0.82× | **250.0×** / **249.1×** |
-| 512 | 0.873 / 33.75 | 0.474 / 33.26 | 0.486 / **0.26** | 1.80× / 0.98× | **129.8×** / **127.9×** |
-| 1,024 | 0.736 / 38.51 | 0.585 / 36.51 | **0.541 / 0.51** | **1.36×** / **1.08×** | **75.5×** / **71.6×** |
-| 2,048 | 1.295 / 63.02 | 0.786 / 49.03 | 1.042 / **1.02** | 1.24× / 0.75× | **61.8×** / **48.1×** |
-| 4,096 | 8.258 / 254.03 | 2.950 / 98.05 | 3.277 / **2.05** | 2.52× / 0.90× | **123.9×** / **47.8×** |
-| **8,192** | 32.497 / **1,020.06** | 16.115 / **380.20** | **10.809 / 4.09** | **3.01×** / **1.49×** | **249.4×** / **93.0×** |
+| 256 | 0.407 / 32.25 | 0.257 / 32.25 | 0.351 / **0.25** | 1.16× / 0.73× | **127.3×** / **127.3×** |
+| 512 | 0.299 / 32.75 | 0.285 / 32.75 | 0.397 / **0.51** | 0.75× / 0.72× | **64.8×** / **64.8×** |
+| 1,024 | 0.335 / 34.50 | 0.278 / 34.50 | 0.457 / **1.01** | 0.73× / 0.61× | **34.2×** / **34.2×** |
+| 2,048 | 1.209 / 64.02 | 0.500 / 41.00 | 0.771 / **2.02** | 1.57× / 0.65× | **31.7×** / **20.3×** |
+| 4,096 | 7.053 / 256.03 | 1.510 / 66.00 | 2.623 / **4.03** | 2.69× / 0.58× | **63.5×** / **16.4×** |
+| **8,192** | 32.482 / **1,024.06** | **9.032** / **256.20** | 9.933 / **8.06** | **3.27×** / 0.91× | **127.0×** / **31.8×** |
+
+*Note: At `N=8,192`, `triton_fused` scales strictly linearly (`0.25 → 0.51 → 1.01 → 2.02 → 4.03 → 8.06 MiB`). Against `torch.compile_1x` (which computes `logits = (q @ k.T).float() / temp` once and reuses `logits.T`), Triton cuts VRAM by **31.8×** while trading latency (0.91× in this run; varies with GPU clocks/Inductor fusion because Triton recomputes tiles in backward).*
 
 ![Triton InfoNCE Speed and Memory](results/figures/06_infonce_triton_speed_and_memory.png)
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import gc
 from pathlib import Path
 import statistics
 
@@ -8,14 +9,18 @@ import torch
 import torch.nn.functional as F
 
 from experiments.contrastive.fused_infonce_triton import (
-    fused_infonce_loss,
     fused_symmetric_infonce_loss,
-    pytorch_infonce_loss,
     pytorch_symmetric_infonce_loss,
 )
 
 DEVICE = "cuda"
 RESULTS_DIR = Path("results")
+
+
+def pytorch_1x_symmetric_infonce(q: torch.Tensor, k: torch.Tensor, temperature: float = 0.07) -> torch.Tensor:
+    logits = (q @ k.T).float() / temperature
+    labels = torch.arange(q.shape[0], device=q.device)
+    return 0.5 * (F.cross_entropy(logits, labels) + F.cross_entropy(logits.T, labels))
 
 
 def check_correctness():
@@ -34,12 +39,10 @@ def check_correctness():
         q_base = F.normalize(torch.randn(N, D, device=DEVICE, dtype=torch.float32), dim=-1)
         k_base = F.normalize(torch.randn(N, D, device=DEVICE, dtype=torch.float32), dim=-1)
 
-
         q_ref = q_base.clone().requires_grad_(True)
         k_ref = k_base.clone().requires_grad_(True)
-        loss_ref = pytorch_symmetric_infonce_loss(q_ref, k_ref, temperature=0.07)
+        loss_ref = pytorch_1x_symmetric_infonce(q_ref, k_ref, temperature=0.07)
         loss_ref.backward()
-
 
         q_tri = q_base.to(dtype).detach().requires_grad_(True)
         k_tri = k_base.to(dtype).detach().requires_grad_(True)
@@ -49,7 +52,6 @@ def check_correctness():
         loss_err = (loss_tri.float() - loss_ref.float()).abs().item()
         dq_err = (q_tri.grad.float() - q_ref.grad.float()).abs().max().item()
         dk_err = (k_tri.grad.float() - k_ref.grad.float()).abs().max().item()
-
 
         tol_loss = 2e-2 if dtype in (torch.float16, torch.bfloat16) else 2e-3
         tol_grad = 2e-2 if dtype in (torch.float16, torch.bfloat16) else 2e-3
@@ -66,26 +68,31 @@ def check_correctness():
 
 
 def measure_fwd_bwd(fn, q_src: torch.Tensor, k_src: torch.Tensor, warmup: int = 10, reps: int = 30):
-
-    for _ in range(warmup):
-        q = q_src.detach().clone().requires_grad_(True)
-        k = k_src.detach().clone().requires_grad_(True)
-        loss = fn(q, k)
-        loss.backward()
+    _ = q_src @ k_src.T
     torch.cuda.synchronize()
 
-
+    for _ in range(warmup):
+        qw = q_src.detach().clone().requires_grad_(True)
+        kw = k_src.detach().clone().requires_grad_(True)
+        loss_w = fn(qw, kw)
+        loss_w.backward()
+        del qw, kw, loss_w
+    gc.collect()
+    torch.cuda.synchronize()
     torch.cuda.empty_cache()
-    torch.cuda.reset_peak_memory_stats()
-    base_mem = torch.cuda.memory_allocated()
 
     q = q_src.detach().clone().requires_grad_(True)
     k = k_src.detach().clone().requires_grad_(True)
+    torch.cuda.synchronize()
+    torch.cuda.reset_peak_memory_stats()
+    base_mem = torch.cuda.memory_allocated()
+
     loss = fn(q, k)
     loss.backward()
     torch.cuda.synchronize()
     peak_extra_mib = (torch.cuda.max_memory_allocated() - base_mem) / (1024 * 1024)
-
+    del q, k, loss
+    gc.collect()
 
     times = []
     start_evt = torch.cuda.Event(enable_timing=True)
@@ -94,10 +101,8 @@ def measure_fwd_bwd(fn, q_src: torch.Tensor, k_src: torch.Tensor, warmup: int = 
     for _ in range(reps):
         q = q_src.detach().requires_grad_(True)
         k = k_src.detach().requires_grad_(True)
-        if q.grad is not None:
-            q.grad = None
-        if k.grad is not None:
-            k.grad = None
+        q.grad = None
+        k.grad = None
         torch.cuda.synchronize()
         start_evt.record()
         loss = fn(q, k)
@@ -117,18 +122,20 @@ def main():
     dtype = torch.float16
     batch_sizes = [256, 512, 1024, 2048, 4096, 8192]
 
-    compiled_fn = torch.compile(lambda q, k: pytorch_symmetric_infonce_loss(q, k, temperature=0.07))
+    compiled_1x = torch.compile(lambda q, k: pytorch_1x_symmetric_infonce(q, k, temperature=0.07))
+    compiled_2x = torch.compile(lambda q, k: pytorch_symmetric_infonce_loss(q, k, temperature=0.07))
 
     methods = [
-        ("pytorch_eager", lambda q, k: pytorch_symmetric_infonce_loss(q, k, temperature=0.07)),
-        ("pytorch_compile", compiled_fn),
+        ("pytorch_eager", lambda q, k: pytorch_1x_symmetric_infonce(q, k, temperature=0.07)),
+        ("pytorch_compile_2x", compiled_2x),
+        ("pytorch_compile_1x", compiled_1x),
         ("triton_fused", lambda q, k: fused_symmetric_infonce_loss(q, k, temperature=0.07)),
     ]
 
     rows = []
-    print("=== Symmetric InfoNCE Forward+Backward Benchmark (D=128, FP16) ===")
-    print(f"{'Batch N':>8s} | {'Method':>16s} | {'Median ms':>10s} | {'Peak Mem MiB':>13s} | {'vs Eager':>9s}")
-    print("-" * 70)
+    print("=== Symmetric InfoNCE Forward+Backward Benchmark (D=128, FP16, Clean Memory) ===")
+    print(f"{'Batch N':>8s} | {'Method':>20s} | {'Median ms':>10s} | {'Peak Extra MiB':>14s} | {'vs Eager':>16s}")
+    print("-" * 80)
 
     for N in batch_sizes:
         torch.manual_seed(42)
@@ -147,7 +154,7 @@ def main():
                 speedup = (eager_ms / ms) if eager_ms is not None else 1.0
                 mem_ratio = (eager_mem / mem_mib) if (eager_mem is not None and mem_mib > 0) else 1.0
                 print(
-                    f"{N:8d} | {name:>16s} | {ms:10.3f} | {mem_mib:13.2f} | {speedup:8.2f}x"
+                    f"{N:8d} | {name:>20s} | {ms:10.3f} | {mem_mib:14.2f} | {speedup:6.2f}x / {mem_ratio:5.1f}x"
                 )
                 rows.append({
                     "N": N,
@@ -161,7 +168,7 @@ def main():
                 })
             except torch.cuda.OutOfMemoryError:
                 torch.cuda.empty_cache()
-                print(f"{N:8d} | {name:>16s} |        OOM |           OOM |       N/A")
+                print(f"{N:8d} | {name:>20s} |        OOM |            OOM |             N/A")
                 rows.append({
                     "N": N,
                     "D": D,
@@ -172,7 +179,7 @@ def main():
                     "speedup_vs_eager": "N/A",
                     "mem_reduction_vs_eager": "N/A",
                 })
-        print("-" * 70)
+        print("-" * 80)
 
     csv_path = RESULTS_DIR / "contrastive_infonce_benchmark.csv"
     with csv_path.open("w", newline="") as f:
@@ -188,12 +195,13 @@ def main():
 
     md_path = RESULTS_DIR / "contrastive_infonce_report.md"
     lines = [
-        "# Fused Triton Online-Softmax InfoNCE Benchmark",
+        "# Fused Triton Online-Softmax InfoNCE Benchmark (Clean Audit)",
         "",
         f"- GPU: {torch.cuda.get_device_name(0)}",
         f"- PyTorch: {torch.__version__}",
         "- Workload: Symmetric InfoNCE (CLIP-style), forward + backward, D=128, FP16, temp=0.07",
-        "- Memory metric: Peak extra allocated GPU memory during 1 forward+backward step",
+        "- Memory metric: Peak extra allocated GPU memory during loss forward + backward + grads (cuBLAS prewarmed, warmup tensors freed)",
+        "- Note: `pytorch_eager` and `pytorch_compile_1x` compute `logits = (q @ k.T).float() / temp` once and reuse `logits.T`; `pytorch_compile_2x` computes both directions separately.",
         "",
         "| Batch N | Method | Median ms | Peak Extra MiB | Speedup vs Eager | Memory Reduction vs Eager |",
         "|---:|---|---:|---:|---:|---:|",
@@ -212,4 +220,4 @@ def main():
 if __name__ == "__main__":
     main()
 
-# Verifies forward/backward correctness and benchmarks latency and peak VRAM of fused Triton InfoNCE vs PyTorch eager and torch.compile.
+# Verifies forward/backward correctness and cleanly benchmarks latency and peak extra VRAM (incl. grads) of fused Triton InfoNCE vs PyTorch eager and torch.compile (1x and 2x matmul).

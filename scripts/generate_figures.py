@@ -454,8 +454,8 @@ def fig6_infonce():
     x_labels = [str(int(n)) for n in ns]
 
     methods = [
-        ("pytorch_eager", "PyTorch Eager (O(N^2) mem)", RED),
-        ("pytorch_compile", "PyTorch torch.compile", AMBER),
+        ("pytorch_eager", "PyTorch Eager 1x (O(N^2) mem)", RED),
+        ("pytorch_compile_1x", "PyTorch torch.compile 1x (optimal)", AMBER),
         ("triton_fused", "Custom Triton Fused Online-Softmax (O(N) mem)", EMERALD),
     ]
     lat_series, mem_series = [], []
@@ -467,7 +467,7 @@ def fig6_infonce():
     img, d = new_canvas(
         1320, 620,
         "Custom Fused Triton InfoNCE Kernel: Latency & Peak VRAM vs. PyTorch",
-        "Symmetric CLIP-style InfoNCE, forward + backward, D=128, FP16  |  At N=8,192: 3.01x faster & 249x less VRAM than eager",
+        "Clean audit (incl. grads, cuBLAS prewarmed) | D=128, FP16 | At N=8,192: 3.27x faster & 127x less VRAM vs eager",
     )
     draw_legend_row(d, 52, 102, [(lbl, col) for lbl, _, col in methods], gap=24)
 
@@ -484,13 +484,13 @@ def fig6_infonce():
         x_tick_labels=x_labels, log_y=True,
     )
 
-    d.rounded_rectangle([395 * SS, 180 * SS, 610 * SS, 224 * SS], radius=6 * SS, fill=(236, 253, 245), outline=EMERALD, width=2 * SS)
-    draw_centered_text(d, 502 * SS, 202 * SS, "N=8192: 1.49x faster vs compile", F_VAL, EMERALD)
+    d.rounded_rectangle([350 * SS, 180 * SS, 610 * SS, 224 * SS], radius=6 * SS, fill=(236, 253, 245), outline=EMERALD, width=2 * SS)
+    draw_centered_text(d, 480 * SS, 202 * SS, "N=8192: 3.27x vs eager | 0.91x vs compile", F_VAL, EMERALD)
 
-    d.rounded_rectangle([995 * SS, 180 * SS, 1255 * SS, 224 * SS], radius=6 * SS, fill=(236, 253, 245), outline=EMERALD, width=2 * SS)
-    draw_centered_text(d, 1125 * SS, 202 * SS, "N=8192: 4.09 MiB vs 1,020 MiB", F_VAL, EMERALD)
+    d.rounded_rectangle([965 * SS, 180 * SS, 1255 * SS, 224 * SS], radius=6 * SS, fill=(236, 253, 245), outline=EMERALD, width=2 * SS)
+    draw_centered_text(d, 1110 * SS, 202 * SS, "N=8192: 8.06 vs 1,024 MiB (127x)", F_VAL, EMERALD)
 
-    d.text((52 * SS, 578 * SS), "Triton online-softmax never materializes the N x N logits matrix in HBM — memory scales strictly linearly (0.13 -> 4.09 MiB).", fill=MUTED, font=F_NOTE)
+    d.text((52 * SS, 578 * SS), "Triton never materializes the N x N logits matrix — memory scales linearly (0.25 -> 8.06 MiB incl. grads); 31.8x less VRAM vs compile 1x.", fill=MUTED, font=F_NOTE)
     save_fig(img, "06_infonce_triton_speed_and_memory.png")
 
 
