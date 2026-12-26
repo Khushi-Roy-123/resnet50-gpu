@@ -1,0 +1,196 @@
+{
+  "num_indexed_images": 7301,
+  "encode_sec": 16.437,
+  "encode_img_per_sec": 444.2,
+  "batch_query_ms": 225.687,
+  "unlabeled_class_distribution": {
+    "buildings": 1007,
+    "forest": 1180,
+    "glacier": 1351,
+    "mountain": 1190,
+    "sea": 1213,
+    "street": 1360
+  },
+  "queries": [
+    {
+      "query": "snowy rocky mountain peak under clouds",
+      "top_5": [
+        {
+          "rank": 1,
+          "path": "data/seg_pred/seg_pred/12941.jpg",
+          "cosine_sim": 0.7345
+        },
+        {
+          "rank": 2,
+          "path": "data/seg_pred/seg_pred/18067.jpg",
+          "cosine_sim": 0.7281
+        },
+        {
+          "rank": 3,
+          "path": "data/seg_pred/seg_pred/806.jpg",
+          "cosine_sim": 0.7266
+        },
+        {
+          "rank": 4,
+          "path": "data/seg_pred/seg_pred/9150.jpg",
+          "cosine_sim": 0.7257
+        },
+        {
+          "rank": 5,
+          "path": "data/seg_pred/seg_pred/10538.jpg",
+          "cosine_sim": 0.7248
+        }
+      ]
+    },
+    {
+      "query": "tall urban buildings and glass architecture",
+      "top_5": [
+        {
+          "rank": 1,
+          "path": "data/seg_pred/seg_pred/22170.jpg",
+          "cosine_sim": 0.7583
+        },
+        {
+          "rank": 2,
+          "path": "data/seg_pred/seg_pred/21384.jpg",
+          "cosine_sim": 0.7539
+        },
+        {
+          "rank": 3,
+          "path": "data/seg_pred/seg_pred/7540.jpg",
+          "cosine_sim": 0.7535
+        },
+        {
+          "rank": 4,
+          "path": "data/seg_pred/seg_pred/11531.jpg",
+          "cosine_sim": 0.7527
+        },
+        {
+          "rank": 5,
+          "path": "data/seg_pred/seg_pred/7296.jpg",
+          "cosine_sim": 0.7513
+        }
+      ]
+    },
+    {
+      "query": "dense green woodland trees and foliage",
+      "top_5": [
+        {
+          "rank": 1,
+          "path": "data/seg_pred/seg_pred/9380.jpg",
+          "cosine_sim": 0.7945
+        },
+        {
+          "rank": 2,
+          "path": "data/seg_pred/seg_pred/23345.jpg",
+          "cosine_sim": 0.7917
+        },
+        {
+          "rank": 3,
+          "path": "data/seg_pred/seg_pred/11996.jpg",
+          "cosine_sim": 0.7908
+        },
+        {
+          "rank": 4,
+          "path": "data/seg_pred/seg_pred/19442.jpg",
+          "cosine_sim": 0.7895
+        },
+        {
+          "rank": 5,
+          "path": "data/seg_pred/seg_pred/1802.jpg",
+          "cosine_sim": 0.7891
+        }
+      ]
+    },
+    {
+      "query": "massive frozen blue glacial ice",
+      "top_5": [
+        {
+          "rank": 1,
+          "path": "data/seg_pred/seg_pred/17068.jpg",
+          "cosine_sim": 0.7537
+        },
+        {
+          "rank": 2,
+          "path": "data/seg_pred/seg_pred/3668.jpg",
+          "cosine_sim": 0.7509
+        },
+        {
+          "rank": 3,
+          "path": "data/seg_pred/seg_pred/5480.jpg",
+          "cosine_sim": 0.75
+        },
+        {
+          "rank": 4,
+          "path": "data/seg_pred/seg_pred/7526.jpg",
+          "cosine_sim": 0.749
+        },
+        {
+          "rank": 5,
+          "path": "data/seg_pred/seg_pred/15006.jpg",
+          "cosine_sim": 0.7486
+        }
+      ]
+    },
+    {
+      "query": "open blue ocean waves and horizon",
+      "top_5": [
+        {
+          "rank": 1,
+          "path": "data/seg_pred/seg_pred/9552.jpg",
+          "cosine_sim": 0.7446
+        },
+        {
+          "rank": 2,
+          "path": "data/seg_pred/seg_pred/23311.jpg",
+          "cosine_sim": 0.7438
+        },
+        {
+          "rank": 3,
+          "path": "data/seg_pred/seg_pred/11576.jpg",
+          "cosine_sim": 0.7436
+        },
+        {
+          "rank": 4,
+          "path": "data/seg_pred/seg_pred/21425.jpg",
+          "cosine_sim": 0.7406
+        },
+        {
+          "rank": 5,
+          "path": "data/seg_pred/seg_pred/6094.jpg",
+          "cosine_sim": 0.7386
+        }
+      ]
+    },
+    {
+      "query": "busy city road with cars and sidewalks",
+      "top_5": [
+        {
+          "rank": 1,
+          "path": "data/seg_pred/seg_pred/15262.jpg",
+          "cosine_sim": 0.7772
+        },
+        {
+          "rank": 2,
+          "path": "data/seg_pred/seg_pred/13261.jpg",
+          "cosine_sim": 0.7772
+        },
+        {
+          "rank": 3,
+          "path": "data/seg_pred/seg_pred/16836.jpg",
+          "cosine_sim": 0.7767
+        },
+        {
+          "rank": 4,
+          "path": "data/seg_pred/seg_pred/4138.jpg",
+          "cosine_sim": 0.7765
+        },
+        {
+          "rank": 5,
+          "path": "data/seg_pred/seg_pred/11520.jpg",
+          "cosine_sim": 0.7751
+        }
+      ]
+    }
+  ]
+}

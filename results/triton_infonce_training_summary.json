@@ -1,0 +1,93 @@
+{
+  "args": {
+    "data_dir": "data",
+    "loss": "triton_infonce",
+    "batch_size": 32,
+    "epochs_head": 2,
+    "epochs_fine": 6,
+    "temperature": 0.07,
+    "contrastive_weight": 0.5,
+    "seed": 42,
+    "max_batches": null,
+    "out": "results/best_triton_infonce_model.pth",
+    "summary_out": "results/triton_infonce_training_summary.json"
+  },
+  "best_val_acc": 0.9376558603491272,
+  "test_acc": 0.9366666666666666,
+  "test_loss": 0.20190751065810522,
+  "peak_vram_mib": 555.85693359375,
+  "history": [
+    {
+      "stage": "HEAD",
+      "epoch": 1,
+      "train_loss": 0.6148810823474612,
+      "train_acc": 0.8400892857142858,
+      "val_loss": 0.3007845286801484,
+      "val_acc": 0.9009618810117563,
+      "epoch_sec": 45.07523187300103
+    },
+    {
+      "stage": "HEAD",
+      "epoch": 2,
+      "train_loss": 0.372435687482357,
+      "train_acc": 0.8838392857142857,
+      "val_loss": 0.2706202208401259,
+      "val_acc": 0.9070181688635554,
+      "epoch_sec": 42.85760651700002
+    },
+    {
+      "stage": "FINE-TUNE",
+      "epoch": 1,
+      "train_loss": 0.2793376167118549,
+      "train_acc": 0.9078571428571428,
+      "val_loss": 0.18981397711470496,
+      "val_acc": 0.9319558247239045,
+      "epoch_sec": 53.2719599510001
+    },
+    {
+      "stage": "FINE-TUNE",
+      "epoch": 2,
+      "train_loss": 0.19159333098147596,
+      "train_acc": 0.9366964285714285,
+      "val_loss": 0.1805798092005641,
+      "val_acc": 0.9355183469896687,
+      "epoch_sec": 56.25202628599982
+    },
+    {
+      "stage": "FINE-TUNE",
+      "epoch": 3,
+      "train_loss": 0.15149353184870312,
+      "train_acc": 0.9459821428571429,
+      "val_loss": 0.18295959283182703,
+      "val_acc": 0.935874599216245,
+      "epoch_sec": 60.41934892599966
+    },
+    {
+      "stage": "FINE-TUNE",
+      "epoch": 4,
+      "train_loss": 0.1191413586107748,
+      "train_acc": 0.9585714285714285,
+      "val_loss": 0.20218004595778954,
+      "val_acc": 0.9344495903099395,
+      "epoch_sec": 59.18334194900126
+    },
+    {
+      "stage": "FINE-TUNE",
+      "epoch": 5,
+      "train_loss": 0.09774461348141943,
+      "train_acc": 0.9675892857142857,
+      "val_loss": 0.19557393823478583,
+      "val_acc": 0.9376558603491272,
+      "epoch_sec": 61.51304124300077
+    },
+    {
+      "stage": "FINE-TUNE",
+      "epoch": 6,
+      "train_loss": 0.07944353344717196,
+      "train_acc": 0.9746428571428571,
+      "val_loss": 0.20228815195523933,
+      "val_acc": 0.934093338083363,
+      "epoch_sec": 64.12925156900019
+    }
+  ]
+}
